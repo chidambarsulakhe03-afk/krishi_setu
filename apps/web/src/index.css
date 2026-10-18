@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #F8FAF7;
+    color: #1F2937;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Custom badges, buttons, cards */
+.btn-primary {
+  @apply bg-forest-800 hover:bg-forest-900 text-white font-medium px-4 py-2.5 rounded-xl transition duration-150 shadow-sm flex items-center justify-center gap-2;
+}
+
+.btn-secondary {
+  @apply bg-forest-50 hover:bg-forest-100 text-forest-800 border border-forest-100 font-medium px-4 py-2.5 rounded-xl transition duration-150 flex items-center justify-center gap-2;
+}
+
+.btn-outline {
+  @apply border border-gray-300 hover:border-forest-800 text-slate-850 hover:text-forest-800 font-medium px-4 py-2 rounded-xl transition duration-150 flex items-center justify-center gap-2;
+}
+
+.card {
+  @apply bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition duration-200;
+}
+
+.badge-forest {
+  @apply bg-forest-50 text-forest-800 border border-forest-100 text-xs font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1;
+}
+
+.badge-accent {
+  @apply bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1;
+}
+
+.badge-warning {
+  @apply bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1;
+}
