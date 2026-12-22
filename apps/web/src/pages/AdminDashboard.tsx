@@ -11,7 +11,9 @@ import {
   TrendingUp,
   Stethoscope,
   ShoppingBag,
-  Tractor
+  Tractor,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 
 export const AdminDashboard: React.FC = () => {
@@ -19,21 +21,25 @@ export const AdminDashboard: React.FC = () => {
 
   const [stats, setStats] = useState<any | null>(null);
   const [usersList, setUsersList] = useState<any[]>([]);
+  const [doctorApplications, setDoctorApplications] = useState<any[]>([]);
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [revealedUniqueIds, setRevealedUniqueIds] = useState<Set<string>>(new Set());
 
-  const [activeTab, setActiveTab] = useState<'users' | 'reports'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'doctors' | 'reports'>('users');
 
   const fetchAdminData = async () => {
     setLoading(true);
     try {
-      const [sRes, uRes, rRes] = await Promise.all([
+      const [sRes, uRes, dRes, rRes] = await Promise.all([
         api.getAdminStats(),
         api.getAdminUsers(),
+        api.getAdminDoctorApplications(),
         api.getAdminReports()
       ]);
       if (sRes.success) setStats(sRes.data);
       if (uRes.success) setUsersList(uRes.data.users || []);
+      if (dRes.success) setDoctorApplications(dRes.data.applications || []);
       if (rRes.success) setReports(rRes.data.reports || []);
     } catch (err) {
       console.error('Failed to load admin data:', err);
@@ -46,6 +52,15 @@ export const AdminDashboard: React.FC = () => {
     fetchAdminData();
   }, []);
 
+  const toggleRevealed = (id: string, setter: React.Dispatch<React.SetStateAction<Set<string>>>) => {
+    setter((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const handleToggleVerify = async (userId: string, currentStatus: boolean) => {
     try {
       const res = await api.verifyUser(userId, !currentStatus);
@@ -53,6 +68,19 @@ export const AdminDashboard: React.FC = () => {
         fetchAdminData();
       } else {
         alert(res.error || 'Failed to update verification.');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error communicating with server.');
+    }
+  };
+
+  const handleDoctorReview = async (id: string, status: 'approved' | 'rejected') => {
+    try {
+      const res = await api.reviewDoctorApplication(id, status);
+      if (res.success) {
+        fetchAdminData();
+      } else {
+        alert(res.error || 'Failed to update doctor application.');
       }
     } catch (err: any) {
       alert(err.message || 'Error communicating with server.');
@@ -76,12 +104,31 @@ export const AdminDashboard: React.FC = () => {
 
       {/* KPI Stats */}
       {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="card p-4 space-y-1 text-center">
+            <span className="text-xs text-gray-500 font-medium">Registered Users</span>
+            <span className="text-2xl font-extrabold text-forest-900 block">{stats.users?.total || 0}</span>
+          </div>
           <div className="card p-4 space-y-1 text-center">
             <span className="text-xs text-gray-500 font-medium">Farmers Enrolled</span>
             <span className="text-2xl font-extrabold text-forest-900 block">{stats.users?.farmers || 0}</span>
             <span className="text-[10px] text-emerald-600 font-semibold">Total Verified Farmers</span>
           </div>
+          <div className="card p-4 space-y-1 text-center">
+            <span className="text-xs text-gray-500 font-medium">Buyers</span>
+            <span className="text-2xl font-extrabold text-forest-900 block">{stats.users?.buyers || 0}</span>
+          </div>
+          <div className="card p-4 space-y-1 text-center">
+            <span className="text-xs text-gray-500 font-medium">Doctors</span>
+            <span className="text-2xl font-extrabold text-forest-900 block">{stats.users?.doctors || 0}</span>
+          </div>
+          <div className="card p-4 space-y-1 text-center">
+            <span className="text-xs text-gray-500 font-medium">Pending Doctor Reviews</span>
+            <span className="text-2xl font-extrabold text-amber-700 block">{stats.verification?.pendingDoctors || 0}</span>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="card p-4 space-y-1 text-center">
             <span className="text-xs text-gray-500 font-medium">Crop Lots Listed</span>
             <span className="text-2xl font-extrabold text-forest-900 block">{stats.marketplaces?.cropListings || 0}</span>
@@ -98,6 +145,7 @@ export const AdminDashboard: React.FC = () => {
             <span className="text-[10px] text-amber-600 font-semibold">{stats.marketplaces?.machineryBookings || 0} Bookings</span>
           </div>
         </div>
+        </>
       )}
 
       {/* Tabs */}
@@ -110,6 +158,15 @@ export const AdminDashboard: React.FC = () => {
         >
           <Users className="w-3.5 h-3.5" />
           User Management & Verification ({usersList.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('doctors')}
+          className={`text-xs px-3.5 py-2 rounded-xl font-bold transition flex items-center gap-1.5 ${
+            activeTab === 'doctors' ? 'bg-forest-800 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+          }`}
+        >
+          <Stethoscope className="w-3.5 h-3.5" />
+          Doctor Applications ({doctorApplications.length})
         </button>
         <button
           onClick={() => setActiveTab('reports')}
@@ -130,7 +187,7 @@ export const AdminDashboard: React.FC = () => {
             <thead className="bg-forest-50/70 border-b text-forest-900 uppercase tracking-wider font-bold text-[11px]">
               <tr>
                 <th className="p-3.5">User Name</th>
-                <th className="p-3.5">Contact Details</th>
+                <th className="p-3.5">Email</th>
                 <th className="p-3.5">Roles</th>
                 <th className="p-3.5">Location</th>
                 <th className="p-3.5">Verification</th>
@@ -143,7 +200,17 @@ export const AdminDashboard: React.FC = () => {
                   <td className="p-3.5 font-bold text-gray-900">{u.name}</td>
                   <td className="p-3.5 text-gray-600">
                     <div>{u.email}</div>
-                    <div className="text-[11px] text-gray-400">{u.phone}</div>
+                    <div className="mt-1 flex items-center gap-1 text-[11px] text-gray-400">
+                      <span>{revealedUniqueIds.has(u._id) ? (u.uniqueId || 'Not set') : '••••••••••'}</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleRevealed(u._id, setRevealedUniqueIds)}
+                        aria-label={revealedUniqueIds.has(u._id) ? 'Hide unique login ID' : 'Show unique login ID'}
+                        className="text-gray-500"
+                      >
+                        {revealedUniqueIds.has(u._id) ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
                   </td>
                   <td className="p-3.5">
                     <div className="flex gap-1 flex-wrap">
@@ -182,6 +249,46 @@ export const AdminDashboard: React.FC = () => {
               ))}
             </tbody>
           </table>
+        </div>
+      ) : activeTab === 'doctors' ? (
+        <div className="space-y-3">
+          {doctorApplications.length === 0 ? (
+            <div className="card text-center py-8 text-xs text-gray-500">No doctor applications are awaiting review.</div>
+          ) : doctorApplications.map((application) => (
+            <section key={application._id} className="card space-y-3 text-xs">
+              <div>
+                <h3 className="font-bold text-sm text-gray-900">{application.userId?.name || application.name}</h3>
+                <div className="flex items-center gap-1 text-gray-500">
+                  <span>{revealedUniqueIds.has(application._id) ? (application.userId?.uniqueId || 'Not set') : '••••••••••'}</span>
+                  <button
+                    type="button"
+                    onClick={() => toggleRevealed(application._id, setRevealedUniqueIds)}
+                    aria-label={revealedUniqueIds.has(application._id) ? 'Hide unique login ID' : 'Show unique login ID'}
+                    className="text-gray-500"
+                  >
+                    {revealedUniqueIds.has(application._id) ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                  <span>· {application.userId?.email}</span>
+                </div>
+                <p className="mt-1 text-gray-700">{application.specialization} · {application.qualification} · {application.experienceYears} years</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(application.credentialUrls || []).map((url: string) => (
+                  <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="text-forest-800 underline">
+                    View supporting credential
+                  </a>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => handleDoctorReview(application._id, 'approved')} className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white">
+                  Approve
+                </button>
+                <button onClick={() => handleDoctorReview(application._id, 'rejected')} className="rounded-lg border border-red-300 px-3 py-1.5 font-bold text-red-700">
+                  Reject
+                </button>
+              </div>
+            </section>
+          ))}
         </div>
       ) : (
         <div className="card space-y-4">

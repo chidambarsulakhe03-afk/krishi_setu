@@ -3,7 +3,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 export interface IEquipmentDocument extends Document {
   ownerId: mongoose.Types.ObjectId;
   ownerName: string;
-  ownerPhone: string;
+  ownerPhone?: string;
   title: string;
   type: 'tractor' | 'rotavator' | 'harvester' | 'drone_sprayer' | 'power_tiller' | 'seed_drill' | 'thresher' | 'laser_leveler';
   machineModel: string;
@@ -16,6 +16,8 @@ export interface IEquipmentDocument extends Document {
     village?: string;
     district: string;
     state: string;
+    latitude?: number;
+    longitude?: number;
   };
   operationalRadiusKm: number;
   imageUrl: string;
@@ -31,7 +33,7 @@ const EquipmentSchema = new Schema<IEquipmentDocument>(
   {
     ownerId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     ownerName: { type: String, required: true },
-    ownerPhone: { type: String, required: true },
+    ownerPhone: { type: String, select: false },
     title: { type: String, required: true, trim: true },
     type: {
       type: String,
@@ -52,7 +54,9 @@ const EquipmentSchema = new Schema<IEquipmentDocument>(
     location: {
       village: { type: String },
       district: { type: String, required: true, index: true },
-      state: { type: String, required: true, index: true }
+      state: { type: String, required: true, index: true },
+      latitude: { type: Number },
+      longitude: { type: Number }
     },
     operationalRadiusKm: { type: Number, default: 25 },
     imageUrl: { type: String, required: true },

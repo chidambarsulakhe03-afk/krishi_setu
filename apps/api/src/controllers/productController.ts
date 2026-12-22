@@ -103,7 +103,6 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
     const newProduct = new Product({
       sellerId: req.user._id,
       sellerName: req.user.name,
-      sellerPhone: req.user.phone,
       title,
       description,
       category,
@@ -248,7 +247,6 @@ export const placeOrder = async (req: AuthRequest, res: Response): Promise<void>
     const newOrder = new Order({
       buyerId: req.user._id,
       buyerName: req.user.name,
-      buyerPhone: req.user.phone,
       items: orderItems,
       totalAmount: calculatedTotal,
       shippingAddress: shippingAddress || req.user.address,

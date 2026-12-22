@@ -6,7 +6,6 @@ export interface ICropListing {
   _id: string;
   farmerId: string;
   farmerName: string;
-  farmerPhone: string;
   cropName: string;
   variety?: string;
   quantityQuintals: number;
@@ -38,7 +37,6 @@ export interface IOffer {
   cropName: string;
   buyerId: string;
   buyerName: string;
-  buyerPhone: string;
   buyerCompany?: string;
   offeredPricePerQuintal: number;
   quantityRequestedQuintals: number;

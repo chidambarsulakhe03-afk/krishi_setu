@@ -1,4 +1,11 @@
-export type SupportedLanguage = 'en' | 'kn';
+export type SupportedLanguage = 'en' | 'kn' | 'hi' | 'mr';
+
+export const supportedLanguageOptions: ReadonlyArray<{ value: SupportedLanguage; label: string }> = [
+  { value: 'en', label: 'English' },
+  { value: 'kn', label: 'ಕನ್ನಡ (Kannada)' },
+  { value: 'hi', label: 'हिन्दी (Hindi)' },
+  { value: 'mr', label: 'मराठी (Marathi)' }
+];
 
 export const translations = {
   en: {
@@ -9,6 +16,7 @@ export const translations = {
       dashboard: "Farmer Dashboard",
       marketplace: "Agri Marketplace",
       cropMarket: "Crop Market (Mandi)",
+      mandiPrices: "Live Mandi Rates",
       equipment: "Equipment Rental",
       experts: "Agri & Vet Doctors",
       cropDoctor: "AI Crop Doctor",
@@ -70,6 +78,23 @@ export const translations = {
       noData: "No records found.",
       language: "Language",
       selectLanguage: "Choose Language"
+    },
+    aiAssistant: {
+      title: "Kisan AI Sahayak",
+      subtitle: "Smart Agro & Farming Advisory",
+      askPlaceholder: "Ask anything about crops, pests, fertilizer, or soil...",
+      send: "Ask AI",
+      thinking: "Analyzing agronomic advisory...",
+      disclaimer: "Guidance powered by AI & agronomy standards. Verify critical field treatments with local KVK.",
+      welcome: "Namaste! I am your Kisan AI Agronomist. Ask about crop planning, pest control, fertilizers, plant disease symptoms, or farming practices.",
+      chatError: "Sorry, I couldn't retrieve the advice. Check your connection or contact the Kisan Helpline at 1800-180-1551.",
+      historyCleared: "Chat history cleared. You can ask a fresh farming question!",
+      suggestions: [
+        "What fertilizer is best for wheat in winter?",
+        "How to prevent blight in tomatoes?",
+        "Subsidies available for drip irrigation?",
+        "Optimal sowing temperature for pulses?"
+      ]
     }
   },
   kn: {
@@ -80,6 +105,7 @@ export const translations = {
       dashboard: "ರೈತರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
       marketplace: "ಕೃಷಿ ಮಾರುಕಟ್ಟೆ",
       cropMarket: "ಬೆಳೆ ಮಾರುಕಟ್ಟೆ (ಮಂಡಿ)",
+      mandiPrices: "ಮಂಡಿ ದರಗಳು (Mandi Rates)",
       equipment: "ಯಂತ್ರೋಪಕರಣಗಳ ಬಾಡಿಗೆ",
       experts: "ಕೃಷಿ & ಪಶು ತಜ್ಞರು",
       cropDoctor: "AI ಬೆಳೆ ವೈದ್ಯ",
@@ -141,6 +167,201 @@ export const translations = {
       noData: "ಯಾವುದೇ ಮಾಹಿತಿ ಕಂಡುಬಂದಿಲ್ಲ.",
       language: "ಭಾಷೆ",
       selectLanguage: "ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ"
+    },
+    aiAssistant: {
+      title: "ಕಿಸಾನ್ AI ಸಹಾಯಕ",
+      subtitle: "ಸ್ಮಾರ್ಟ್ ಕೃಷಿ & ಬೆಳೆ ಸಲಹೆಗಾರ",
+      askPlaceholder: "ಬೆಳೆ, ರೋಗ, ಗೊಬ್ಬರ ಅಥವಾ ಮಣ್ಣಿನ ಬಗ್ಗೆ ಯಾವುದೇ ಪ್ರಶ್ನೆ ಕೇಳಿ...",
+      send: "ಕೇಳಿ",
+      thinking: "ಕೃಷಿ ಸಲಹೆಯನ್ನು ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತಿದೆ...",
+      disclaimer: "AI ಮತ್ತು ಕೃಷಿ ಮಾನದಂಡಗಳ ಆಧಾರಿತ ಮಾಹಿತಿ. ಸಂಕೀರ್ಣ ಸಂದರ್ಭದಲ್ಲಿ ಸ್ಥಳೀಯ ಕೆವಿಕೆ ಸಂಪರ್ಕಿಸಿ.",
+      welcome: "ನಮಸ್ಕಾರ ರೈತ ಬಾಂಧವರೇ! 🙏 ಬೆಳೆ ನಿರ್ವಹಣೆ, ಕೀಟ ನಿಯಂತ್ರಣ, ಗೊಬ್ಬರ, ರೋಗಗಳು ಅಥವಾ ಮಾರುಕಟ್ಟೆ ಕುರಿತು ಕೇಳಿ.",
+      chatError: "ಕ್ಷಮಿಸಿ, ಈ ಸಮಯದಲ್ಲಿ ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಕಿಸಾನ್ ಕಾಲ್ ಸೆಂಟರ್ (1800-180-1551) ಸಂಪರ್ಕಿಸಿ.",
+      historyCleared: "ಚಾಟ್ ಇತಿಹಾಸವನ್ನು ತೆರವುಗೊಳಿಸಲಾಗಿದೆ. ನೀವು ಹೊಸ ಪ್ರಶ್ನೆಯನ್ನು ಕೇಳಬಹುದು!",
+      suggestions: [
+        "ಚಳಿಗಾಲದಲ್ಲಿ ಗೋಧಿ ಬೆಳೆಗೆ ಯಾವ ಗೊಬ್ಬರ ಉತ್ತಮ?",
+        "ಟೊಮೇಟೊ ಅಂಗಮಾರಿ ರೋಗ ತಡೆಯುವುದು ಹೇಗೆ?",
+        "ಹನಿ ನೀರಾವರಿಗೆ ಸರ್ಕಾರಿ ಸಬ್ಸಿಡಿ ಲಭ್ಯವಿದೆಯೇ?",
+        "ಬೇಳೆಕಾಳುಗಳ ಬಿತ್ತನೆಗೆ ಸೂಕ್ತ ತಾಪಮಾನ ಎಷ್ಟು?"
+      ]
+    }
+  },
+  hi: {
+    appName: "कृषि सेतु",
+    tagline: "भारतीय किसानों के लिए एकीकृत स्मार्ट कृषि मंच",
+    nav: {
+      home: "मुखपृष्ठ",
+      dashboard: "किसान डैशबोर्ड",
+      marketplace: "कृषि बाज़ार",
+      cropMarket: "फ़सल बाज़ार (मंडी)",
+      mandiPrices: "मंडी के ताज़ा भाव",
+      equipment: "कृषि उपकरण किराया",
+      experts: "कृषि एवं पशु विशेषज्ञ",
+      cropDoctor: "AI फ़सल डॉक्टर",
+      weather: "मौसम एवं सलाह",
+      schemes: "सरकारी योजनाएँ",
+      sellerDashboard: "विक्रेता केंद्र",
+      expertDashboard: "विशेषज्ञ केंद्र",
+      adminDashboard: "प्रशासन",
+      profile: "प्रोफ़ाइल एवं सेटिंग",
+      login: "लॉग इन",
+      register: "पंजीकरण",
+      logout: "लॉग आउट"
+    },
+    hero: {
+      title: "स्मार्ट तकनीक और उचित बाज़ारों से भारतीय किसानों को सशक्त बनाना",
+      subtitle: "प्रमाणित कृषि सामग्री, थोक फ़सल खरीदारों, आधुनिक मशीन किराये, कृषि विशेषज्ञों और तुरंत AI फ़सल रोग जाँच से सीधे जुड़ें।",
+      ctaExploreMarket: "बाज़ार देखें",
+      ctaScanCrop: "AI फ़सल डॉक्टर",
+      ctaSellCrops: "अपनी फ़सल बेचें",
+      statFarmers: "1,20,000+ किसान",
+      statDeals: "₹18+ करोड़ का व्यापार",
+      statDoctors: "450+ सत्यापित विशेषज्ञ",
+      statAccuracy: "96.4% रोग जाँच सटीकता"
+    },
+    dashboard: {
+      welcome: "वापसी पर स्वागत है",
+      roleBadge: "किसान",
+      quickActions: "खेती के त्वरित काम",
+      cropDoctorAction: "रोगग्रस्त पत्ते की जाँच करें",
+      sellCropAction: "फ़सल बिक्री के लिए डालें",
+      rentTractorAction: "कृषि मशीन बुक करें",
+      consultDoctorAction: "कृषि विशेषज्ञ से बात करें",
+      activeListings: "मेरी सक्रिय फ़सल लिस्टिंग",
+      recentBookings: "मशीन बुकिंग",
+      recentDiagnoses: "हाल की फ़सल जाँच",
+      activeOffers: "खरीदारों के मूल्य प्रस्ताव",
+      weatherAlert: "आज का कृषि मौसम",
+      reminders: "फ़सल कैलेंडर और खेत के काम"
+    },
+    common: {
+      viewAll: "सभी देखें",
+      submit: "जमा करें",
+      cancel: "रद्द करें",
+      save: "सहेजें",
+      edit: "बदलें",
+      delete: "हटाएँ",
+      accept: "स्वीकार करें",
+      reject: "अस्वीकार करें",
+      details: "विवरण देखें",
+      status: "स्थिति",
+      price: "मूल्य",
+      quantity: "मात्रा",
+      location: "स्थान",
+      contact: "संपर्क",
+      phone: "फ़ोन",
+      loading: "लोड हो रहा है...",
+      success: "सफल",
+      error: "त्रुटि",
+      noData: "कोई रिकॉर्ड नहीं मिला।",
+      language: "भाषा",
+      selectLanguage: "भाषा चुनें"
+    },
+    aiAssistant: {
+      title: "किसान AI सहायक",
+      subtitle: "स्मार्ट कृषि सलाह",
+      askPlaceholder: "फ़सल, कीट, खाद या मिट्टी के बारे में पूछें...",
+      send: "AI से पूछें",
+      thinking: "कृषि सलाह का विश्लेषण हो रहा है...",
+      disclaimer: "यह सलाह AI और कृषि मानकों पर आधारित है। महत्वपूर्ण उपचार के लिए स्थानीय कृषि विज्ञान केंद्र से पुष्टि करें।",
+      welcome: "नमस्ते! मैं आपका किसान AI कृषि सहायक हूँ। फ़सल योजना, कीट नियंत्रण, खाद और खेती के बारे में पूछें।",
+      chatError: "क्षमा करें, अभी सलाह प्राप्त नहीं हो सकी। अपना कनेक्शन जाँचें या किसान हेल्पलाइन 1800-180-1551 पर संपर्क करें।",
+      historyCleared: "चैट इतिहास मिटा दिया गया है। अब आप नया सवाल पूछ सकते हैं!",
+      suggestions: [
+        "सर्दियों में गेहूँ के लिए कौन-सी खाद अच्छी है?",
+        "टमाटर में झुलसा रोग से कैसे बचें?",
+        "ड्रिप सिंचाई के लिए कौन-सी सब्सिडी उपलब्ध है?",
+        "दलहनी फ़सलों की बुवाई के लिए सही तापमान क्या है?"
+      ]
+    }
+  },
+  mr: {
+    appName: "कृषी सेतू",
+    tagline: "भारतीय शेतकऱ्यांसाठी एकात्मिक स्मार्ट कृषी मंच",
+    nav: {
+      home: "मुख्यपृष्ठ",
+      dashboard: "शेतकरी डॅशबोर्ड",
+      marketplace: "कृषी बाजार",
+      cropMarket: "पीक बाजार (मंडी)",
+      mandiPrices: "मंडीचे ताजे दर",
+      equipment: "कृषी यंत्रसामग्री भाड्याने",
+      experts: "कृषी व पशुवैद्यक तज्ज्ञ",
+      cropDoctor: "AI पीक डॉक्टर",
+      weather: "हवामान व सल्ला",
+      schemes: "सरकारी योजना",
+      sellerDashboard: "विक्रेता केंद्र",
+      expertDashboard: "तज्ज्ञ केंद्र",
+      adminDashboard: "प्रशासन",
+      profile: "प्रोफाइल व सेटिंग्ज",
+      login: "लॉग इन",
+      register: "नोंदणी",
+      logout: "लॉग आउट"
+    },
+    hero: {
+      title: "स्मार्ट तंत्रज्ञान आणि योग्य बाजारपेठांद्वारे भारतीय शेतकऱ्यांचे सक्षमीकरण",
+      subtitle: "प्रमाणित कृषी निविष्ठा, घाऊक पीक खरेदीदार, आधुनिक यंत्रभाडे, कृषी तज्ज्ञ आणि झटपट AI पीक रोग तपासणीशी थेट जोडले जा.",
+      ctaExploreMarket: "बाजारपेठ पहा",
+      ctaScanCrop: "AI पीक डॉक्टर",
+      ctaSellCrops: "आपले पीक विक्रीस ठेवा",
+      statFarmers: "1,20,000+ शेतकरी",
+      statDeals: "₹18+ कोटींचा व्यापार",
+      statDoctors: "450+ पडताळलेले तज्ज्ञ",
+      statAccuracy: "96.4% रोग तपासणी अचूकता"
+    },
+    dashboard: {
+      welcome: "पुन्हा स्वागत आहे",
+      roleBadge: "शेतकरी",
+      quickActions: "शेतीची जलद कामे",
+      cropDoctorAction: "रोगट पान तपासा",
+      sellCropAction: "पीक विक्रीसाठी नोंदवा",
+      rentTractorAction: "शेतीचे यंत्र बुक करा",
+      consultDoctorAction: "कृषी तज्ज्ञांशी बोला",
+      activeListings: "माझ्या सक्रिय पीक नोंदी",
+      recentBookings: "यंत्रसामग्री बुकिंग",
+      recentDiagnoses: "अलीकडील पीक तपासणी",
+      activeOffers: "खरेदीदारांचे दर प्रस्ताव",
+      weatherAlert: "आजचे कृषी हवामान",
+      reminders: "पीक दिनदर्शिका व शेतातील कामे"
+    },
+    common: {
+      viewAll: "सर्व पहा",
+      submit: "सबमिट करा",
+      cancel: "रद्द करा",
+      save: "जतन करा",
+      edit: "बदला",
+      delete: "काढून टाका",
+      accept: "स्वीकारा",
+      reject: "नाकारा",
+      details: "तपशील पहा",
+      status: "स्थिती",
+      price: "किंमत",
+      quantity: "प्रमाण",
+      location: "ठिकाण",
+      contact: "संपर्क",
+      phone: "फोन",
+      loading: "लोड होत आहे...",
+      success: "यशस्वी",
+      error: "त्रुटी",
+      noData: "कोणतीही नोंद आढळली नाही.",
+      language: "भाषा",
+      selectLanguage: "भाषा निवडा"
+    },
+    aiAssistant: {
+      title: "किसान AI सहाय्यक",
+      subtitle: "स्मार्ट कृषी सल्ला",
+      askPlaceholder: "पीक, कीड, खत किंवा मातीबद्दल विचारा...",
+      send: "AI ला विचारा",
+      thinking: "कृषी सल्ल्याचे विश्लेषण सुरू आहे...",
+      disclaimer: "हा सल्ला AI आणि कृषी मानकांवर आधारित आहे. महत्त्वाच्या उपचारांसाठी स्थानिक कृषी विज्ञान केंद्राकडून खात्री करा.",
+      welcome: "नमस्कार! मी तुमचा किसान AI कृषी सहाय्यक आहे. पीक नियोजन, कीड नियंत्रण, खते आणि शेतीबद्दल विचारा.",
+      chatError: "क्षमस्व, आत्ता सल्ला मिळू शकला नाही. इंटरनेट तपासा किंवा किसान हेल्पलाइन 1800-180-1551 वर संपर्क करा.",
+      historyCleared: "चॅट इतिहास पुसला आहे. आता तुम्ही नवीन प्रश्न विचारू शकता!",
+      suggestions: [
+        "हिवाळ्यात गव्हासाठी कोणते खत चांगले आहे?",
+        "टोमॅटोवरील करपा रोग कसा रोखावा?",
+        "ठिबक सिंचनासाठी कोणती अनुदाने उपलब्ध आहेत?",
+        "कडधान्यांच्या पेरणीसाठी योग्य तापमान किती?"
+      ]
     }
   }
 };

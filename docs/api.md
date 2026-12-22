@@ -21,10 +21,20 @@ All errors return consistent format:
 ```
 
 ## Authentication & Users
-- `POST /api/auth/register` — Register a new account (roles: farmer, buyer, seller, expert, admin)
-- `POST /api/auth/login` — Login with phone/email and password, returns JWT token & user profile
+- `GET /api/auth/unique-id-availability?uniqueId=...` — Check a 3-30 character ID (letters, numbers, underscores)
+- `POST /api/auth/register` — Register with a unique ID and a public role (farmer, buyer, seller, or doctor); admin registration is forbidden
+- `POST /api/auth/login` — Login with unique ID and password; legacy accounts without an ID can still use their existing email/phone during migration
+- `POST /api/auth/refresh` — Rotate the HTTP-only refresh cookie and issue a 15-minute access token
+- `POST /api/auth/logout` — Revoke the current refresh session
 - `GET  /api/auth/me` — Retrieve current authenticated session profile
-- `PUT  /api/users/profile` — Update contact, language preference (en/kn), state/district, farm size
+- `PUT  /api/users/profile` — Update profile; existing legacy accounts may set their permanent unique ID once
+- `GET  /api/auth/sessions` — List active devices for the authenticated account
+- `DELETE /api/auth/sessions/:id` — Revoke one device session
+- `DELETE /api/auth/sessions/logout-all` — Revoke all device sessions
+- `GET /api/admin/doctors/applications` — (Admin) List pending doctor applications and credentials
+- `PUT /api/admin/doctors/applications/:id` — (Admin) Approve or reject a doctor application
+
+Refresh tokens are stored as SHA-256 hashes in MongoDB. Configure a strong `JWT_SECRET` and the exact web origin in `CLIENT_URL` for production.
 
 ## Products & Agricultural Supplies
 - `GET    /api/products` — Filter products by category, search query, in-stock, price range, with pagination

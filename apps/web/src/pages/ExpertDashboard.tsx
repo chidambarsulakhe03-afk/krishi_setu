@@ -94,7 +94,7 @@ export const ExpertDashboard: React.FC = () => {
                   </span>
                   <h3 className="font-bold text-base text-gray-900">{a.subject}</h3>
                   <p className="text-gray-500">
-                    Farmer: <strong>{a.farmerName}</strong> ({a.farmerPhone}) • Preferred: <strong>{a.preferredDate}</strong> ({a.preferredTimeSlot})
+                    Farmer: <strong>{a.farmerName}</strong> • Preferred: <strong>{a.preferredDate}</strong> ({a.preferredTimeSlot})
                   </p>
                 </div>
 

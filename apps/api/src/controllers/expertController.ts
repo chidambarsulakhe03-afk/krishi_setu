@@ -6,9 +6,9 @@ import { AuthRequest } from '../middlewares/auth';
 
 export const getExperts = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { specialization, district, state, verifiedOnly = 'false' } = req.query;
+    const { specialization, district, state } = req.query;
 
-    const query: any = {};
+    const query: any = { isVerified: true };
     if (specialization && specialization !== 'all') {
       query.specialization = specialization;
     }
@@ -18,11 +18,7 @@ export const getExperts = async (req: Request, res: Response): Promise<void> => 
     if (state) {
       query['location.state'] = { $regex: String(state), $options: 'i' };
     }
-    if (verifiedOnly === 'true') {
-      query.isVerified = true;
-    }
-
-    const experts = await ExpertProfile.find(query).sort({ rating: -1, experienceYears: -1 });
+    const experts = await ExpertProfile.find(query).select('-credentialUrls').sort({ rating: -1, experienceYears: -1 });
     res.status(200).json({ success: true, data: { experts } });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });
@@ -31,7 +27,7 @@ export const getExperts = async (req: Request, res: Response): Promise<void> => 
 
 export const getExpertById = async (req: Request, res: Response): Promise<void> => {
   try {
-    const expert = await ExpertProfile.findById(req.params.id);
+    const expert = await ExpertProfile.findById(req.params.id).select('-credentialUrls');
     if (!expert) {
       res.status(404).json({ success: false, error: 'Expert profile not found.', code: 'NOT_FOUND' });
       return;
@@ -93,7 +89,8 @@ export const createOrUpdateProfile = async (req: AuthRequest, res: Response): Pr
         imageUrl: imageUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
         hospitalOrClinicName,
         location: location || { district: req.user.address.district, state: req.user.address.state },
-        isVerified: true
+        isVerified: req.user.isVerified,
+        verificationStatus: req.user.isVerified ? 'approved' : 'pending'
       });
       await profile.save();
     }
@@ -126,7 +123,7 @@ export const bookAppointment = async (req: AuthRequest, res: Response): Promise<
     }
 
     const expert = await ExpertProfile.findById(expertId);
-    if (!expert) {
+    if (!expert || !expert.isVerified) {
       res.status(404).json({ success: false, error: 'Selected expert not found.' });
       return;
     }
@@ -137,7 +134,6 @@ export const bookAppointment = async (req: AuthRequest, res: Response): Promise<
       expertSpecialization: expert.specialization,
       farmerId: req.user._id,
       farmerName: req.user.name,
-      farmerPhone: req.user.phone,
       subject,
       description,
       cropOrAnimalDetails,
@@ -214,6 +210,12 @@ export const updateAppointmentStatus = async (req: AuthRequest, res: Response): 
 
     if (!appointment) {
       res.status(404).json({ success: false, error: 'Appointment not found.' });
+      return;
+    }
+
+    const profile = await ExpertProfile.findOne({ userId: req.user._id, isVerified: true });
+    if (!profile || !appointment.expertId.equals(profile._id)) {
+      res.status(403).json({ success: false, error: 'You are not authorized to update this consultation.', code: 'FORBIDDEN_CONSULTATION' });
       return;
     }
 

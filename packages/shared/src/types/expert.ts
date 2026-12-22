@@ -26,6 +26,9 @@ export interface IExpertProfile {
   location: {
     district: string;
     state: string;
+    addressLine?: string;
+    latitude?: number;
+    longitude?: number;
   };
   createdAt: string;
   updatedAt: string;
@@ -40,7 +43,6 @@ export interface IAppointment {
   expertSpecialization: ExpertSpecialization;
   farmerId: string;
   farmerName: string;
-  farmerPhone: string;
   subject: string;
   description: string;
   cropOrAnimalDetails: {

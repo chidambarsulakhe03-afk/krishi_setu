@@ -104,7 +104,6 @@ export const createEquipment = async (req: AuthRequest, res: Response): Promise<
     const newEquipment = new Equipment({
       ownerId: req.user._id,
       ownerName: req.user.name,
-      ownerPhone: req.user.phone,
       title,
       type,
       machineModel: chosenModel,

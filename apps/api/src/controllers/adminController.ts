@@ -14,6 +14,7 @@ import { Order } from '../models/Order';
 export const getPlatformStats = async (_req: Request, res: Response): Promise<void> => {
   try {
     const [
+      totalUsers,
       totalFarmers,
       totalSellers,
       totalBuyers,
@@ -24,8 +25,10 @@ export const getPlatformStats = async (_req: Request, res: Response): Promise<vo
       totalBookings,
       totalOrders,
       totalDiagnoses,
-      pendingReports
+      pendingReports,
+      pendingDoctorVerifications
     ] = await Promise.all([
+      User.countDocuments(),
       User.countDocuments({ roles: 'farmer' }),
       User.countDocuments({ roles: 'seller' }),
       User.countDocuments({ roles: 'buyer' }),
@@ -36,7 +39,8 @@ export const getPlatformStats = async (_req: Request, res: Response): Promise<vo
       Booking.countDocuments(),
       Order.countDocuments(),
       Diagnosis.countDocuments(),
-      Report.countDocuments({ status: 'pending' })
+      Report.countDocuments({ status: 'pending' }),
+      ExpertProfile.countDocuments({ verificationStatus: 'pending', isVerified: false })
     ]);
 
     res.status(200).json({
@@ -47,8 +51,10 @@ export const getPlatformStats = async (_req: Request, res: Response): Promise<vo
           sellers: totalSellers,
           buyers: totalBuyers,
           experts: totalExperts,
-          total: totalFarmers + totalSellers + totalBuyers + totalExperts
+          doctors: totalExperts,
+          total: totalUsers
         },
+        verification: { pendingDoctors: pendingDoctorVerifications },
         marketplaces: {
           cropListings: totalCropListings,
           buyerOffers: totalOffers,
@@ -85,8 +91,7 @@ export const getUsers = async (req: Request, res: Response): Promise<void> => {
     if (search) {
       query.$or = [
         { name: { $regex: String(search), $options: 'i' } },
-        { email: { $regex: String(search), $options: 'i' } },
-        { phone: { $regex: String(search), $options: 'i' } }
+        { email: { $regex: String(search), $options: 'i' } }
       ];
     }
 
@@ -130,7 +135,10 @@ export const verifyUser = async (req: Request, res: Response): Promise<void> => 
 
     // If expert, also verify expert profile
     if (user.roles.includes('expert')) {
-      await ExpertProfile.updateOne({ userId: user._id }, { isVerified: Boolean(isVerified) });
+      await ExpertProfile.updateOne(
+        { userId: user._id },
+        { isVerified: Boolean(isVerified), verificationStatus: isVerified ? 'approved' : 'rejected' }
+      );
     }
 
     res.status(200).json({
@@ -138,6 +146,48 @@ export const verifyUser = async (req: Request, res: Response): Promise<void> => 
       message: `User verification updated to: ${user.isVerified ? 'VERIFIED' : 'UNVERIFIED'}.`,
       data: { user }
     });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+export const getDoctorApplications = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const applications = await ExpertProfile.find({ verificationStatus: 'pending', isVerified: false })
+      .populate('userId', 'name uniqueId email')
+      .sort({ createdAt: 1 });
+    res.status(200).json({ success: true, data: { applications } });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+export const reviewDoctorApplication = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { status } = req.body;
+    if (!['approved', 'rejected'].includes(status)) {
+      res.status(400).json({ success: false, error: 'Status must be approved or rejected.' });
+      return;
+    }
+
+    const profile = await ExpertProfile.findById(req.params.id);
+    if (!profile) {
+      res.status(404).json({ success: false, error: 'Doctor application not found.' });
+      return;
+    }
+    const user = await User.findById(profile.userId);
+    if (!user || !user.roles.includes('expert')) {
+      res.status(404).json({ success: false, error: 'Doctor account not found.' });
+      return;
+    }
+
+    const isApproved = status === 'approved';
+    profile.verificationStatus = status;
+    profile.isVerified = isApproved;
+    user.isVerified = isApproved;
+    await Promise.all([profile.save(), user.save()]);
+
+    res.status(200).json({ success: true, data: { application: profile } });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });
   }

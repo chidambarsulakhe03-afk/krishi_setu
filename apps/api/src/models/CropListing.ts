@@ -3,7 +3,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 export interface ICropListingDocument extends Document {
   farmerId: mongoose.Types.ObjectId;
   farmerName: string;
-  farmerPhone: string;
+  farmerPhone?: string;
   cropName: string;
   variety?: string;
   quantityQuintals: number;
@@ -31,7 +31,7 @@ const CropListingSchema = new Schema<ICropListingDocument>(
   {
     farmerId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     farmerName: { type: String, required: true },
-    farmerPhone: { type: String, required: true },
+    farmerPhone: { type: String, select: false },
     cropName: { type: String, required: true, trim: true, index: true },
     variety: { type: String, trim: true },
     quantityQuintals: { type: Number, required: true, min: 1 },

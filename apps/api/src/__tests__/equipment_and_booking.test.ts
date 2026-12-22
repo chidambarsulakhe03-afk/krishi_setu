@@ -2,13 +2,17 @@ import request from 'supertest';
 import { createApp } from '../app';
 import { connectDB, disconnectDB } from '../config/db';
 
+import { User } from '../models/User';
+
 const app = createApp();
 
 beforeAll(async () => {
   await connectDB();
+  await User.deleteMany({ email: { $in: ['gowda.rental@test.com', 'channa.test@test.com'] } });
 });
 
 afterAll(async () => {
+  await User.deleteMany({ email: { $in: ['gowda.rental@test.com', 'channa.test@test.com'] } });
   await disconnectDB();
 });
 
@@ -24,9 +28,11 @@ describe('Equipment Rental & Machinery Booking Workflow', () => {
       .post('/api/auth/register')
       .send({
         name: 'Gowda Machinery Rentals',
+        uniqueId: 'gowda_rentals',
         email: 'gowda.rental@test.com',
         phone: '9888800003',
         password: 'Password@123',
+        confirmPassword: 'Password@123',
         roles: ['seller'],
         activeRole: 'seller',
         address: { district: 'Hassan', state: 'Karnataka', pincode: '573201' }
@@ -38,9 +44,11 @@ describe('Equipment Rental & Machinery Booking Workflow', () => {
       .post('/api/auth/register')
       .send({
         name: 'Channabasappa',
+        uniqueId: 'channabasappa',
         email: 'channa.test@test.com',
         phone: '9888800004',
         password: 'Password@123',
+        confirmPassword: 'Password@123',
         roles: ['farmer'],
         activeRole: 'farmer',
         address: { district: 'Hassan', state: 'Karnataka', pincode: '573202' }

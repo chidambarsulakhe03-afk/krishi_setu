@@ -159,7 +159,7 @@ export class AIService {
       preventive_measures: fallbackData.preventive_measures || [],
       warning_notice: fallbackData.warning_notice || 'Consult district agronomist before high-volume chemical spraying.',
       model_metadata: {
-        model_version: 'KisanSetu-AgriPath-v2.1-Resilient',
+        model_version: 'KrushiSetu-AgriPath-v2.1-Resilient',
         engine: 'Agronomic Pathology Intelligence',
         timestamp: new Date().toISOString()
       }

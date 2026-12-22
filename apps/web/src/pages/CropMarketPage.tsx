@@ -65,13 +65,25 @@ export const CropMarketPage: React.FC = () => {
           </p>
         </div>
 
-        <Link
-          to="/crop-market/new"
-          className="btn-primary py-2.5 px-4 text-xs sm:text-sm font-semibold shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>List Harvest for Sale</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            to="/mandi-prices"
+            className="px-3.5 py-2.5 rounded-xl border border-forest-600/40 bg-forest-50/80 hover:bg-forest-100 text-forest-900 text-xs sm:text-sm font-bold shadow-2xs flex items-center gap-1.5 transition"
+          >
+            <TrendingUp className="w-4 h-4 text-forest-700" />
+            <span>Today's Mandi Rates (मंडी भाव)</span>
+          </Link>
+
+          {user?.activeRole !== 'buyer' && (
+            <Link
+              to="/crop-market/new"
+              className="btn-primary py-2.5 px-4 text-xs sm:text-sm font-semibold shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>List Harvest for Sale</span>
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Filter / Search Bar */}
@@ -128,10 +140,16 @@ export const CropMarketPage: React.FC = () => {
         <div className="card text-center py-16 space-y-3">
           <TrendingUp className="w-12 h-12 text-gray-300 mx-auto" />
           <h3 className="font-bold text-gray-700">No active crop lots match your filter</h3>
-          <p className="text-xs text-gray-500">Be the first farmer to list your harvest!</p>
-          <Link to="/crop-market/new" className="btn-primary text-xs mx-auto inline-flex">
-            List Your Harvest Now
-          </Link>
+          <p className="text-xs text-gray-500">
+            {user?.activeRole === 'buyer'
+              ? 'Try broadening your search or clearing the filters to find more available crops.'
+              : 'Be the first farmer to list your harvest!'}
+          </p>
+          {user?.activeRole !== 'buyer' && (
+            <Link to="/crop-market/new" className="btn-primary text-xs mx-auto inline-flex">
+              List Your Harvest Now
+            </Link>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -207,7 +225,7 @@ export const CropMarketPage: React.FC = () => {
                   to={`/crop-market/${item._id}`}
                   className="w-full btn-primary text-xs py-2"
                 >
-                  <span>View Details & Submit Offer</span>
+                  <span>{user?.activeRole === 'buyer' ? 'Buy This Crop / Make an Offer' : 'View Details & Submit Offer'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>

@@ -143,7 +143,7 @@ export const SellerDashboard: React.FC = () => {
                 <div className="flex justify-between items-start">
                   <div>
                     <span className="font-bold text-sm text-gray-900">Order #{o._id.slice(-6).toUpperCase()}</span>
-                    <p className="text-gray-500">Buyer: <strong>{o.buyerName}</strong> ({o.buyerPhone})</p>
+                    <p className="text-gray-500">Buyer: <strong>{o.buyerName}</strong></p>
                     <p className="text-gray-500">Delivery: {o.shippingAddress?.village}, {o.shippingAddress?.district}, {o.shippingAddress?.state}</p>
                   </div>
                   <span className="badge-forest font-bold">{o.status.toUpperCase()}</span>
@@ -178,7 +178,7 @@ export const SellerDashboard: React.FC = () => {
                 <div className="flex justify-between items-start">
                   <div>
                     <span className="font-bold text-sm text-gray-900">{b.equipmentTitle}</span>
-                    <p className="text-gray-600">Farmer: <strong>{b.farmerName}</strong> ({b.farmerPhone})</p>
+                    <p className="text-gray-600">Farmer: <strong>{b.farmerName}</strong></p>
                     <p className="text-gray-500">Date: {b.startDate} • Units: {b.durationUnits}</p>
                     {b.cropType && <p className="text-forest-800">Task: {b.cropType}</p>}
                   </div>

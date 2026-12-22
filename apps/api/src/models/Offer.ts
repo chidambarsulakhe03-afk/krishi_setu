@@ -5,7 +5,7 @@ export interface IOfferDocument extends Document {
   cropName: string;
   buyerId: mongoose.Types.ObjectId;
   buyerName: string;
-  buyerPhone: string;
+  buyerPhone?: string;
   buyerCompany?: string;
   offeredPricePerQuintal: number;
   quantityRequestedQuintals: number;
@@ -24,7 +24,7 @@ const OfferSchema = new Schema<IOfferDocument>(
     cropName: { type: String, required: true },
     buyerId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     buyerName: { type: String, required: true },
-    buyerPhone: { type: String, required: true },
+    buyerPhone: { type: String, select: false },
     buyerCompany: { type: String },
     offeredPricePerQuintal: { type: Number, required: true, min: 100 },
     quantityRequestedQuintals: { type: Number, required: true, min: 1 },

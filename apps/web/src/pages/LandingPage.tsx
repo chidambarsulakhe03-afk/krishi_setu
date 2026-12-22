@@ -1,6 +1,7 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { UserRole } from '@kisan-setu/shared';
 import {
   Sprout,
   ShoppingBag,
@@ -19,12 +20,24 @@ import {
 } from 'lucide-react';
 
 export const LandingPage: React.FC = () => {
-  const { user, t } = useAuth();
+  const { user, t, isLoading } = useAuth();
+  const roleHome: Record<UserRole, string> = {
+    farmer: '/dashboard',
+    buyer: '/crop-market',
+    seller: '/seller-dashboard',
+    expert: '/expert-dashboard',
+    admin: '/admin-dashboard'
+  };
+
+  if (isLoading) return null;
+  if (user && user.activeRole !== 'farmer') {
+    return <Navigate to={roleHome[user.activeRole]} replace />;
+  }
 
   return (
     <div className="space-y-16 pb-12">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-forest-50 via-white to-surface-muted pt-12 pb-16 px-4 sm:px-6 lg:px-8 border-b border-forest-100/60">
+      <section className="home-hero relative overflow-hidden bg-gradient-to-b from-forest-50 via-white to-surface-muted pt-12 pb-16 px-4 sm:px-6 lg:px-8 border-b border-forest-100/60">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-forest-100 text-forest-900 text-xs font-semibold">
@@ -130,7 +143,7 @@ export const LandingPage: React.FC = () => {
                 to={user ? "/dashboard" : "/register"}
                 className="w-full btn-primary py-3 text-sm font-semibold text-center"
               >
-                {user ? "Open Farmer Dashboard" : "Join KisanSetu Free"}
+                {user ? "Open Farmer Dashboard" : "Join KrushiSetu Free"}
                 <ArrowRight className="w-4 h-4 ml-1" />
               </Link>
             </div>
@@ -245,7 +258,7 @@ export const LandingPage: React.FC = () => {
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <span className="badge-forest">Simple 4-Step Process</span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-forest-900">
-              How KisanSetu Works for Every Farmer
+              How KrushiSetu Works for Every Farmer
             </h2>
           </div>
 
@@ -255,7 +268,7 @@ export const LandingPage: React.FC = () => {
                 1
               </div>
               <h4 className="font-bold text-sm text-gray-900 mb-1">Free Registration</h4>
-              <p className="text-xs text-gray-600">Register with your mobile phone, select language (English or ಕನ್ನಡ), and tell us your district and primary crops.</p>
+              <p className="text-xs text-gray-600">Register with your mobile phone, choose English, ಕನ್ನಡ, हिन्दी, or मराठी, and tell us your district and primary crops.</p>
             </div>
 
             <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-xs relative">

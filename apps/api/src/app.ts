@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import path from 'path';
+import { ENV } from './config/env';
 
 import authRoutes from './routes/authRoutes';
 import productRoutes from './routes/productRoutes';
@@ -14,6 +15,8 @@ import weatherRoutes from './routes/weatherRoutes';
 import schemeRoutes from './routes/schemeRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import adminRoutes from './routes/adminRoutes';
+import aiRoutes from './routes/aiRoutes';
+import mandiRoutes from './routes/mandiRoutes';
 import { errorHandler } from './middlewares/errorHandler';
 
 export const createApp = (): Application => {
@@ -21,7 +24,11 @@ export const createApp = (): Application => {
 
   // Basic security and request parsing
   app.use(helmet({ crossOriginResourcePolicy: false }));
-  app.use(cors({ origin: true, credentials: true }));
+  const allowedOrigins = ENV.CLIENT_URL.split(',').map((origin) => origin.trim()).filter(Boolean);
+  app.use(cors({
+    origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)),
+    credentials: true
+  }));
   app.use(express.json({ limit: '15mb' }));
   app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
@@ -37,7 +44,7 @@ export const createApp = (): Application => {
   app.get('/api/health', (_req: Request, res: Response) => {
     res.status(200).json({
       success: true,
-      service: 'KisanSetu Backend REST API',
+      service: 'KrushiSetu Backend REST API',
       status: 'operational',
       timestamp: new Date().toISOString()
     });
@@ -55,6 +62,9 @@ export const createApp = (): Application => {
   app.use('/api/schemes', schemeRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/ai', aiRoutes);
+  app.use('/api/mandi-prices', mandiRoutes);
+
 
   // 404 handler for undefined API routes
   app.use('/api/*', (req: Request, res: Response) => {
@@ -64,6 +74,14 @@ export const createApp = (): Application => {
       code: 'ROUTE_NOT_FOUND'
     });
   });
+
+  if (ENV.NODE_ENV === 'production') {
+    const webBuildDir = path.resolve(__dirname, '../../../apps/web/dist');
+    app.use(express.static(webBuildDir));
+    app.get('*', (_req: Request, res: Response) => {
+      res.sendFile(path.join(webBuildDir, 'index.html'));
+    });
+  }
 
   // Central error handling
   app.use(errorHandler);

@@ -2,13 +2,17 @@ import request from 'supertest';
 import { createApp } from '../app';
 import { connectDB, disconnectDB } from '../config/db';
 
+import { User } from '../models/User';
+
 const app = createApp();
 
 beforeAll(async () => {
   await connectDB();
+  await User.deleteMany({ email: 'kumar.swamy@test.com' });
 });
 
 afterAll(async () => {
+  await User.deleteMany({ email: 'kumar.swamy@test.com' });
   await disconnectDB();
 });
 
@@ -21,9 +25,11 @@ describe('AI Crop Doctor Pathology Screening API', () => {
       .post('/api/auth/register')
       .send({
         name: 'Kumar Swamy',
+        uniqueId: 'kumar_swamy',
         email: 'kumar.swamy@test.com',
         phone: '9888800005',
         password: 'Password@123',
+        confirmPassword: 'Password@123',
         roles: ['farmer'],
         activeRole: 'farmer',
         address: { district: 'Shimoga', state: 'Karnataka', pincode: '577201' }

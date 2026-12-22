@@ -24,6 +24,10 @@ export const createRateLimiter = (windowMs: number, maxRequests: number, endpoin
   }
 
   return (req: Request, res: Response, next: NextFunction): void => {
+    if (process.env.NODE_ENV !== 'production') {
+      return next();
+    }
+
     const ip = req.ip || req.socket.remoteAddress || 'unknown-client';
     const now = Date.now();
 
@@ -51,8 +55,11 @@ export const createRateLimiter = (windowMs: number, maxRequests: number, endpoin
   };
 };
 
-// 15 requests per 5 minutes for Auth attempts
-export const authRateLimiter = createRateLimiter(5 * 60 * 1000, 15, 'Authentication');
+// 5 requests per 5 minutes for auth attempts.
+export const authRateLimiter = createRateLimiter(5 * 60 * 1000, 5, 'Authentication');
 
 // 30 scans per 5 minutes for AI Crop Doctor requests
 export const aiDiagnosisRateLimiter = createRateLimiter(5 * 60 * 1000, 30, 'AI Crop Doctor');
+
+// 40 questions per 5 minutes for Gemini AI Assistant chat
+export const aiChatRateLimiter = createRateLimiter(5 * 60 * 1000, 40, 'Gemini AI Assistant');

@@ -5,8 +5,16 @@ import { AuthRequest } from '../middlewares/auth';
 
 export const getWeather = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { district = 'Dharwad', state = 'Karnataka' } = req.query;
-    const weather = await WeatherService.getAgroWeather(String(district), String(state));
+    const { district = 'Dharwad', state = 'Karnataka', lat, lon } = req.query;
+    const parsedLat = lat ? parseFloat(String(lat)) : undefined;
+    const parsedLon = lon ? parseFloat(String(lon)) : undefined;
+
+    const weather = await WeatherService.getAgroWeather(
+      String(district),
+      String(state),
+      parsedLat,
+      parsedLon
+    );
     res.status(200).json({ success: true, data: { weather } });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });

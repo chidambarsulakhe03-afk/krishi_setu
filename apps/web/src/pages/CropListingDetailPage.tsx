@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  Phone,
   User,
   ArrowLeft,
   Send,
@@ -237,7 +236,6 @@ export const CropListingDetailPage: React.FC = () => {
 
                       <div className="text-[11px] text-gray-500 space-y-0.5">
                         <p>Buyer: <strong>{offer.buyerName}</strong> ({offer.buyerCompany || 'Wholesaler'})</p>
-                        <p>Phone: {offer.buyerPhone}</p>
                         {offer.proposedPickupDate && <p>Proposed Pickup: {offer.proposedPickupDate}</p>}
                         {offer.message && <p className="italic text-gray-600">"{offer.message}"</p>}
                       </div>

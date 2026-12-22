@@ -10,7 +10,6 @@ export interface IProduct {
   _id: string;
   sellerId: string;
   sellerName: string;
-  sellerPhone?: string;
   title: string;
   description: string;
   category: ProductCategory;
@@ -44,7 +43,6 @@ export interface IOrder {
   _id: string;
   buyerId: string;
   buyerName: string;
-  buyerPhone: string;
   items: IOrderItem[];
   totalAmount: number;
   shippingAddress: {

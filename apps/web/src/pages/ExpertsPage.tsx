@@ -8,11 +8,13 @@ import {
   Calendar,
   Clock,
   ShieldCheck,
-  Phone,
   CheckCircle2,
   X,
   AlertCircle,
-  FileText
+  FileText,
+  MapPin,
+  Building2,
+  ExternalLink
 } from 'lucide-react';
 
 export const ExpertsPage: React.FC = () => {
@@ -22,6 +24,9 @@ export const ExpertsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [specialization, setSpecialization] = useState('all');
   const [district, setDistrict] = useState('');
+  const [locality, setLocality] = useState(
+    () => localStorage.getItem('kisan_vet_locality') || 'Belagavi, Karnataka'
+  );
 
   // Consultation Booking Modal
   const [selectedExpert, setSelectedExpert] = useState<any>(null);
@@ -70,6 +75,10 @@ export const ExpertsPage: React.FC = () => {
   useEffect(() => {
     fetchExperts();
   }, [specialization]);
+
+  useEffect(() => {
+    localStorage.setItem('kisan_vet_locality', locality);
+  }, [locality]);
 
   const loadMyAppointments = async () => {
     try {
@@ -177,6 +186,75 @@ export const ExpertsPage: React.FC = () => {
               className="w-full px-3 py-1.5 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-forest-800"
             />
           </div>
+        </div>
+      </div>
+
+      {/* Local veterinary support */}
+      <div className="card border-emerald-200 bg-emerald-50/50 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <span className="badge-forest mb-1.5">Livestock Emergency Support</span>
+            <h2 className="font-bold text-lg text-forest-900">Local Veterinary Hospitals & Helplines</h2>
+            <p className="text-xs text-gray-600 mt-1">
+              For sick or injured animals, contact the nearest government veterinary hospital or the state emergency helpline.
+            </p>
+          </div>
+          <Building2 className="w-8 h-8 text-forest-700 shrink-0" />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="bg-white rounded-2xl border p-3 space-y-2">
+            <p className="text-[11px] font-bold text-gray-500">KARNATAKA ANIMAL AMBULANCE</p>
+            <a href="tel:1962" className="block text-xl font-extrabold text-forest-900 hover:text-accent">
+              1962
+            </a>
+            <p className="text-[11px] text-gray-600">State animal emergency and ambulance support.</p>
+          </div>
+          <div className="bg-white rounded-2xl border p-3 space-y-2">
+            <p className="text-[11px] font-bold text-gray-500">KISAN CALL CENTRE</p>
+            <a href="tel:18001801551" className="block text-xl font-extrabold text-forest-900 hover:text-accent">
+              1800-180-1551
+            </a>
+            <p className="text-[11px] text-gray-600">National agricultural and livestock support helpline.</p>
+          </div>
+          <div className="bg-white rounded-2xl border p-3 space-y-2">
+            <p className="text-[11px] font-bold text-gray-500">NEAREST GOVERNMENT HOSPITAL</p>
+            <a
+              href="https://ahvs.karnataka.gov.in/english"
+              target="_blank"
+              rel="noreferrer"
+              className="font-bold text-sm text-forest-900 hover:text-accent flex items-center gap-1"
+            >
+              Find hospital & district office
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <p className="text-[11px] text-gray-600">Search the official Karnataka Animal Husbandry & Veterinary Services department directory.</p>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border p-3 flex flex-col sm:flex-row sm:items-end gap-3">
+          <label className="flex-1 space-y-1">
+            <span className="text-[11px] font-bold text-gray-600">YOUR SAVED LOCATION</span>
+            <input
+              type="text"
+              value={locality}
+              onChange={(event) => setLocality(event.target.value)}
+              aria-label="Saved location for veterinary hospital search"
+              placeholder="Enter your city or district"
+              className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-forest-800"
+            />
+            <span className="block text-[10px] text-gray-500">Saved only in this browser.</span>
+          </label>
+          <a
+            href={`https://www.google.com/maps/search/${encodeURIComponent(`veterinary hospital near ${locality || 'Belagavi, Karnataka'}`)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-primary py-2 px-4 text-xs shrink-0"
+          >
+            <MapPin className="w-3.5 h-3.5" />
+            Find nearby hospitals
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
         </div>
       </div>
 

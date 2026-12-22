@@ -1,45 +1,135 @@
+import type { SupportedLanguage } from '@kisan-setu/shared';
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+let accessToken: string | null = null;
+let refreshRequest: Promise<any> | null = null;
+
+const requestRefresh = () => {
+  if (!refreshRequest) {
+    refreshRequest = fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include'
+    }).then((response) => response.json()).finally(() => {
+      refreshRequest = null;
+    });
+  }
+  return refreshRequest;
+};
+
+export const setAccessToken = (token: string | null) => {
+  accessToken = token;
+};
 
 export const getAuthHeaders = (): HeadersInit => {
-  const token = localStorage.getItem('kisan_token');
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
   };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+  if (accessToken) {
+    headers['Authorization'] = `Bearer ${accessToken}`;
   }
   return headers;
+};
+
+const authenticatedFetch = async (url: string, options: RequestInit = {}): Promise<Response> => {
+  const request = () => {
+    const headers = new Headers(options.headers);
+    if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
+    return fetch(url, { ...options, headers });
+  };
+
+  let res = await request();
+  if (res.status === 401) {
+    const refreshResult = await requestRefresh();
+    if (refreshResult?.success && refreshResult.data?.token) {
+      accessToken = refreshResult.data.token;
+      res = await request();
+    } else {
+      accessToken = null;
+    }
+  }
+  return res;
 };
 
 export const api = {
   // Auth
   async login(loginId: string, password: string) {
-    const res = await fetch(`${API_BASE}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ loginId, password })
-    });
-    return res.json();
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ loginId, password })
+      });
+      const data = await res.json();
+      if (!res.ok) return data;
+      return data;
+    } catch {
+      return {
+        success: false,
+        error: `Cannot reach the server. Make sure the API is running at ${API_BASE}.`
+      };
+    }
   },
 
   async register(data: any) {
     const res = await fetch(`${API_BASE}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(data)
     });
     return res.json();
   },
 
+  refreshSession() {
+    return requestRefresh();
+  },
+
+  async logout() {
+    const res = await fetch(`${API_BASE}/auth/logout`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+    return res.json();
+  },
+
+  async getSessions() {
+    const res = await authenticatedFetch(`${API_BASE}/auth/sessions`, { headers: getAuthHeaders() });
+    return res.json();
+  },
+
+  async revokeSession(id: string) {
+    const res = await authenticatedFetch(`${API_BASE}/auth/sessions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    return res.json();
+  },
+
+  async logoutAllSessions() {
+    const res = await authenticatedFetch(`${API_BASE}/auth/sessions/logout-all`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    return res.json();
+  },
+
+  async checkUniqueIdAvailability(uniqueId: string) {
+    const query = new URLSearchParams({ uniqueId }).toString();
+    const res = await fetch(`${API_BASE}/auth/unique-id-availability?${query}`);
+    return res.json();
+  },
+
   async getMe() {
-    const res = await fetch(`${API_BASE}/auth/me`, {
+    const res = await authenticatedFetch(`${API_BASE}/auth/me`, {
       headers: getAuthHeaders()
     });
     return res.json();
   },
 
   async updateProfile(data: any) {
-    const res = await fetch(`${API_BASE}/users/profile`, {
+    const res = await authenticatedFetch(`${API_BASE}/users/profile`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -60,7 +150,7 @@ export const api = {
   },
 
   async createProduct(data: any) {
-    const res = await fetch(`${API_BASE}/products`, {
+    const res = await authenticatedFetch(`${API_BASE}/products`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -69,7 +159,7 @@ export const api = {
   },
 
   async placeOrder(data: any) {
-    const res = await fetch(`${API_BASE}/products/order`, {
+    const res = await authenticatedFetch(`${API_BASE}/products/order`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -78,14 +168,14 @@ export const api = {
   },
 
   async getMyOrders() {
-    const res = await fetch(`${API_BASE}/products/orders/my-orders`, {
+    const res = await authenticatedFetch(`${API_BASE}/products/orders/my-orders`, {
       headers: getAuthHeaders()
     });
     return res.json();
   },
 
   async getSellerOrders() {
-    const res = await fetch(`${API_BASE}/products/orders/seller-orders`, {
+    const res = await authenticatedFetch(`${API_BASE}/products/orders/seller-orders`, {
       headers: getAuthHeaders()
     });
     return res.json();
@@ -104,7 +194,7 @@ export const api = {
   },
 
   async createCropListing(data: any) {
-    const res = await fetch(`${API_BASE}/crop-listings`, {
+    const res = await authenticatedFetch(`${API_BASE}/crop-listings`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -113,7 +203,7 @@ export const api = {
   },
 
   async submitOffer(listingId: string, data: any) {
-    const res = await fetch(`${API_BASE}/crop-listings/${listingId}/offers`, {
+    const res = await authenticatedFetch(`${API_BASE}/crop-listings/${listingId}/offers`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -122,11 +212,40 @@ export const api = {
   },
 
   async updateOfferStatus(offerId: string, status: string, farmerResponseNote?: string) {
-    const res = await fetch(`${API_BASE}/crop-listings/offers/${offerId}/status`, {
+    const res = await authenticatedFetch(`${API_BASE}/crop-listings/offers/${offerId}/status`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify({ status, farmerResponseNote })
     });
+    return res.json();
+  },
+
+  // Online Mandi Wholesale Prices & Trends
+  async getMandiPrices(params?: Record<string, string>) {
+    const query = new URLSearchParams(params).toString();
+    const res = await fetch(`${API_BASE}/mandi-prices${query ? `?${query}` : ''}`);
+    return res.json();
+  },
+
+  async getMandiStates() {
+    const res = await fetch(`${API_BASE}/mandi-prices/states`);
+    return res.json();
+  },
+
+  async getMandiCommodities(params?: { state?: string; market?: string }) {
+    const query = new URLSearchParams(params as any).toString();
+    const res = await fetch(`${API_BASE}/mandi-prices/commodities${query ? `?${query}` : ''}`);
+    return res.json();
+  },
+
+  async getMandiMarkets(state: string) {
+    const res = await fetch(`${API_BASE}/mandi-prices/markets?state=${encodeURIComponent(state)}`);
+    return res.json();
+  },
+
+  async getMandiPriceHistory(params: { state: string; commodity: string; market?: string; from?: string; to?: string }) {
+    const query = new URLSearchParams(params as any).toString();
+    const res = await fetch(`${API_BASE}/mandi-prices/history?${query}`);
     return res.json();
   },
 
@@ -143,7 +262,7 @@ export const api = {
   },
 
   async createEquipment(data: any) {
-    const res = await fetch(`${API_BASE}/equipment`, {
+    const res = await authenticatedFetch(`${API_BASE}/equipment`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -152,7 +271,7 @@ export const api = {
   },
 
   async bookEquipment(id: string, data: any) {
-    const res = await fetch(`${API_BASE}/equipment/${id}/bookings`, {
+    const res = await authenticatedFetch(`${API_BASE}/equipment/${id}/bookings`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -161,21 +280,21 @@ export const api = {
   },
 
   async getMyBookings() {
-    const res = await fetch(`${API_BASE}/equipment/bookings/my-bookings`, {
+    const res = await authenticatedFetch(`${API_BASE}/equipment/bookings/my-bookings`, {
       headers: getAuthHeaders()
     });
     return res.json();
   },
 
   async getOwnerBookings() {
-    const res = await fetch(`${API_BASE}/equipment/bookings/owner-bookings`, {
+    const res = await authenticatedFetch(`${API_BASE}/equipment/bookings/owner-bookings`, {
       headers: getAuthHeaders()
     });
     return res.json();
   },
 
   async updateBookingStatus(id: string, status: string) {
-    const res = await fetch(`${API_BASE}/equipment/bookings/${id}/status`, {
+    const res = await authenticatedFetch(`${API_BASE}/equipment/bookings/${id}/status`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify({ status })
@@ -196,7 +315,7 @@ export const api = {
   },
 
   async bookAppointment(expertId: string, data: any) {
-    const res = await fetch(`${API_BASE}/experts/${expertId}/appointments`, {
+    const res = await authenticatedFetch(`${API_BASE}/experts/${expertId}/appointments`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -205,21 +324,21 @@ export const api = {
   },
 
   async getMyAppointments() {
-    const res = await fetch(`${API_BASE}/experts/appointments/my-appointments`, {
+    const res = await authenticatedFetch(`${API_BASE}/experts/appointments/my-appointments`, {
       headers: getAuthHeaders()
     });
     return res.json();
   },
 
   async getExpertAppointments() {
-    const res = await fetch(`${API_BASE}/experts/appointments/expert-appointments`, {
+    const res = await authenticatedFetch(`${API_BASE}/experts/appointments/expert-appointments`, {
       headers: getAuthHeaders()
     });
     return res.json();
   },
 
   async updateAppointmentStatus(id: string, data: any) {
-    const res = await fetch(`${API_BASE}/experts/appointments/${id}/status`, {
+    const res = await authenticatedFetch(`${API_BASE}/experts/appointments/${id}/status`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -229,28 +348,20 @@ export const api = {
 
   // AI Crop Doctor
   async screenLeaf(formData: FormData) {
-    const token = localStorage.getItem('kisan_token');
-    const headers: HeadersInit = {};
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-    const res = await fetch(`${API_BASE}/diagnosis/screen`, {
+    const res = await authenticatedFetch(`${API_BASE}/diagnosis/screen`, {
       method: 'POST',
-      headers,
       body: formData
     });
     return res.json();
   },
 
   async getDiagnosisHistory() {
-    const res = await fetch(`${API_BASE}/diagnosis/history`, {
-      headers: getAuthHeaders()
-    });
+    const res = await authenticatedFetch(`${API_BASE}/diagnosis/history`);
     return res.json();
   },
 
   async getDiagnosisById(id: string) {
-    const res = await fetch(`${API_BASE}/diagnosis/${id}`, {
+    const res = await authenticatedFetch(`${API_BASE}/diagnosis/${id}`, {
       headers: getAuthHeaders()
     });
     return res.json();
@@ -263,7 +374,7 @@ export const api = {
   },
 
   async getReminders() {
-    const res = await fetch(`${API_BASE}/weather/reminders`, {
+    const res = await authenticatedFetch(`${API_BASE}/weather/reminders`, {
       headers: getAuthHeaders()
     });
     return res.json();
@@ -283,14 +394,14 @@ export const api = {
 
   // Notifications
   async getNotifications() {
-    const res = await fetch(`${API_BASE}/notifications`, {
+    const res = await authenticatedFetch(`${API_BASE}/notifications`, {
       headers: getAuthHeaders()
     });
     return res.json();
   },
 
   async markNotificationsRead() {
-    const res = await fetch(`${API_BASE}/notifications/mark-read`, {
+    const res = await authenticatedFetch(`${API_BASE}/notifications/mark-read`, {
       method: 'PUT',
       headers: getAuthHeaders()
     });
@@ -299,7 +410,7 @@ export const api = {
 
   // Admin
   async getAdminStats() {
-    const res = await fetch(`${API_BASE}/admin/stats`, {
+    const res = await authenticatedFetch(`${API_BASE}/admin/stats`, {
       headers: getAuthHeaders()
     });
     return res.json();
@@ -307,14 +418,14 @@ export const api = {
 
   async getAdminUsers(params?: Record<string, string>) {
     const query = new URLSearchParams(params).toString();
-    const res = await fetch(`${API_BASE}/admin/users${query ? `?${query}` : ''}`, {
+    const res = await authenticatedFetch(`${API_BASE}/admin/users${query ? `?${query}` : ''}`, {
       headers: getAuthHeaders()
     });
     return res.json();
   },
 
   async verifyUser(userId: string, isVerified: boolean) {
-    const res = await fetch(`${API_BASE}/admin/users/${userId}/verify`, {
+    const res = await authenticatedFetch(`${API_BASE}/admin/users/${userId}/verify`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify({ isVerified })
@@ -322,10 +433,44 @@ export const api = {
     return res.json();
   },
 
-  async getAdminReports() {
-    const res = await fetch(`${API_BASE}/admin/reports`, {
+  async getAdminDoctorApplications() {
+    const res = await authenticatedFetch(`${API_BASE}/admin/doctors/applications`, {
       headers: getAuthHeaders()
     });
+    return res.json();
+  },
+
+  async reviewDoctorApplication(id: string, status: 'approved' | 'rejected') {
+    const res = await authenticatedFetch(`${API_BASE}/admin/doctors/applications/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ status })
+    });
+    return res.json();
+  },
+
+  async getAdminReports() {
+    const res = await authenticatedFetch(`${API_BASE}/admin/reports`, {
+      headers: getAuthHeaders()
+    });
+    return res.json();
+  },
+
+  // AI Farming Assistant (Gemini)
+  async askAIAssistant(data: { query: string; history?: Array<{ role: 'user' | 'model'; text: string }>; language?: SupportedLanguage; role?: string }) {
+    const res = await authenticatedFetch(`${API_BASE}/ai/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders()
+      },
+      body: JSON.stringify(data)
+    });
+    return res.json();
+  },
+
+  async getAIStatus() {
+    const res = await fetch(`${API_BASE}/ai/status`);
     return res.json();
   }
 };

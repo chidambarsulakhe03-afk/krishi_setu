@@ -3,7 +3,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 export interface IOrderDocument extends Document {
   buyerId: mongoose.Types.ObjectId;
   buyerName: string;
-  buyerPhone: string;
+  buyerPhone?: string;
   items: Array<{
     productId: mongoose.Types.ObjectId;
     sellerId: mongoose.Types.ObjectId;
@@ -30,7 +30,7 @@ const OrderSchema = new Schema<IOrderDocument>(
   {
     buyerId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     buyerName: { type: String, required: true },
-    buyerPhone: { type: String, required: true },
+    buyerPhone: { type: String, select: false },
     items: [
       {
         productId: { type: Schema.Types.ObjectId, ref: 'Product', required: true },

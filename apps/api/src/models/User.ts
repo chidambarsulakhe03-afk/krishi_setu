@@ -1,14 +1,16 @@
 import mongoose, { Document, Schema } from 'mongoose';
 import bcrypt from 'bcryptjs';
+import type { SupportedLanguage } from '@kisan-setu/shared';
 
 export interface IUserDocument extends Document {
   name: string;
+  uniqueId?: string;
   email: string;
   phone: string;
   password?: string;
   roles: ('farmer' | 'buyer' | 'seller' | 'expert' | 'admin')[];
   activeRole: 'farmer' | 'buyer' | 'seller' | 'expert' | 'admin';
-  language: 'en' | 'kn';
+  language: SupportedLanguage;
   address: {
     village?: string;
     subDistrict?: string;
@@ -23,6 +25,7 @@ export interface IUserDocument extends Document {
     irrigationSource?: 'borewell' | 'canal' | 'rainfed' | 'drip';
   };
   isVerified: boolean;
+  isActive: boolean;
   avatarUrl?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -32,8 +35,18 @@ export interface IUserDocument extends Document {
 const UserSchema = new Schema<IUserDocument>(
   {
     name: { type: String, required: true, trim: true },
+    uniqueId: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      minlength: 3,
+      maxlength: 30,
+      match: /^[a-zA-Z0-9_]+$/,
+      unique: true,
+      sparse: true
+    },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    phone: { type: String, required: true, unique: true, trim: true },
+    phone: { type: String, required: true, unique: true, trim: true, select: false },
     password: { type: String, required: true, select: false },
     roles: {
       type: [String],
@@ -45,7 +58,7 @@ const UserSchema = new Schema<IUserDocument>(
       enum: ['farmer', 'buyer', 'seller', 'expert', 'admin'],
       default: 'farmer'
     },
-    language: { type: String, enum: ['en', 'kn'], default: 'en' },
+    language: { type: String, enum: ['en', 'kn', 'hi', 'mr'], default: 'en' },
     address: {
       village: { type: String, trim: true },
       subDistrict: { type: String, trim: true },
@@ -60,6 +73,7 @@ const UserSchema = new Schema<IUserDocument>(
       irrigationSource: { type: String, enum: ['borewell', 'canal', 'rainfed', 'drip'], default: 'borewell' }
     },
     isVerified: { type: Boolean, default: false },
+    isActive: { type: Boolean, default: true },
     avatarUrl: { type: String, default: '' }
   },
   { timestamps: true }
@@ -68,7 +82,7 @@ const UserSchema = new Schema<IUserDocument>(
 UserSchema.pre<IUserDocument>('save', async function (next) {
   if (!this.isModified('password') || !this.password) return next();
   try {
-    const salt = await bcrypt.genSalt(10);
+    const salt = await bcrypt.genSalt(12);
     this.password = await bcrypt.hash(this.password, salt);
     next();
   } catch (err: any) {

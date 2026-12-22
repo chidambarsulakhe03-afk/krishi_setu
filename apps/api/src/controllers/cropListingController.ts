@@ -1,7 +1,11 @@
 import { Request, Response } from 'express';
 import { CropListing } from '../models/CropListing';
 import { Offer } from '../models/Offer';
+import { Notification } from '../models/Notification';
+import { User } from '../models/User';
 import { AuthRequest } from '../middlewares/auth';
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const getCropListings = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -111,7 +115,6 @@ export const createCropListing = async (req: AuthRequest, res: Response): Promis
     const newListing = new CropListing({
       farmerId: req.user._id,
       farmerName: req.user.name,
-      farmerPhone: req.user.phone,
       cropName,
       variety,
       quantityQuintals: Number(quantityQuintals),
@@ -132,9 +135,45 @@ export const createCropListing = async (req: AuthRequest, res: Response): Promis
 
     await newListing.save();
 
+    let notificationWarning: string | undefined;
+    try {
+      const stateFilter = new RegExp(`^${escapeRegex(newListing.location.state.trim())}$`, 'i');
+      const districtFilter = new RegExp(`^${escapeRegex(newListing.location.district.trim())}$`, 'i');
+      const buyerFilter = {
+        roles: 'buyer',
+        isActive: true,
+        _id: { $ne: newListing.farmerId },
+        'address.state': stateFilter
+      };
+      const districtBuyers = await User.find({
+        ...buyerFilter,
+        'address.district': districtFilter
+      }).select('_id').lean();
+      const recipients = districtBuyers.length
+        ? districtBuyers
+        : await User.find(buyerFilter).select('_id').lean();
+
+      if (recipients.length) {
+        const districtMatchFound = districtBuyers.length > 0;
+        await Notification.insertMany(recipients.map((buyer) => ({
+          userId: buyer._id,
+          title: districtMatchFound ? 'New crop listing near you' : 'New crop listed in your state',
+          message: `${newListing.cropName} is available in ${newListing.location.district}, ${newListing.location.state}.`,
+          type: 'system',
+          link: `/crop-market/${newListing._id}`
+        })));
+      } else {
+        notificationWarning = 'No active buyers were found in this district or state.';
+      }
+    } catch (error) {
+      console.error('[CropListingController] Failed to notify buyers about a new crop listing:', error);
+      notificationWarning = 'The harvest was published, but buyer notifications could not be sent.';
+    }
+
     res.status(201).json({
       success: true,
       message: 'Harvest lot listed successfully on Crop Market.',
+      ...(notificationWarning ? { notificationWarning } : {}),
       data: { listing: newListing }
     });
   } catch (error: any) {

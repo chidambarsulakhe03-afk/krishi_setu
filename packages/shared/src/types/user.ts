@@ -1,3 +1,5 @@
+import type { SupportedLanguage } from '../translations';
+
 export type UserRole = 'farmer' | 'buyer' | 'seller' | 'expert' | 'admin';
 
 export interface IUserAddress {
@@ -11,11 +13,12 @@ export interface IUserAddress {
 export interface IUser {
   _id: string;
   name: string;
+  uniqueId?: string;
   email: string;
   phone: string;
   roles: UserRole[];
   activeRole: UserRole;
-  language: 'en' | 'kn';
+  language: SupportedLanguage;
   address: IUserAddress;
   farmDetails?: {
     totalAcres?: number;
@@ -24,6 +27,7 @@ export interface IUser {
     irrigationSource?: 'borewell' | 'canal' | 'rainfed' | 'drip';
   };
   isVerified: boolean;
+  isActive?: boolean;
   avatarUrl?: string;
   createdAt: string;
   updatedAt: string;

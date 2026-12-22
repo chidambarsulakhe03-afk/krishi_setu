@@ -91,7 +91,7 @@ export const MyBookingsPage: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-gray-600">
-                  Scheduled for: <strong>{b.startDate}</strong> ({b.durationUnits} Units) • Owner: <strong>{b.ownerName}</strong> ({b.ownerPhone})
+                  Scheduled for: <strong>{b.startDate}</strong> ({b.durationUnits} Units) • Owner: <strong>{b.ownerName}</strong>
                 </p>
                 {b.cropType && <p className="text-gray-500">Field Task: {b.cropType}</p>}
                 {b.notes && <p className="italic text-gray-500">"{b.notes}"</p>}

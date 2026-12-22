@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { useNavigate } from 'react-router-dom';
+import { SupportedLanguage, supportedLanguageOptions } from '@kisan-setu/shared';
 import {
   User,
   Globe,
@@ -11,22 +13,28 @@ import {
   CheckCircle2,
   AlertCircle,
   Save,
-  PhoneCall
+  PhoneCall,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
-  const { user, updateUser, language, setLanguage, switchRole, t } = useAuth();
+  const { user, updateUser, language, setLanguage, switchRole, logout } = useAuth();
+  const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'orders' | 'diagnoses' | 'notifications'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'orders' | 'diagnoses' | 'notifications' | 'security'>('profile');
 
   // Form states
   const [name, setName] = useState(user?.name || '');
+  const [uniqueId, setUniqueId] = useState(user?.uniqueId || '');
   const [district, setDistrict] = useState(user?.address?.district || '');
   const [state, setState] = useState(user?.address?.state || '');
   const [village, setVillage] = useState(user?.address?.village || '');
   const [pincode, setPincode] = useState(user?.address?.pincode || '');
   const [totalAcres, setTotalAcres] = useState(String(user?.farmDetails?.totalAcres || '0'));
   const [primaryCrops, setPrimaryCrops] = useState((user?.farmDetails?.primaryCrops || []).join(', '));
+  const [showPhone, setShowPhone] = useState(false);
+  const [showUniqueId, setShowUniqueId] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -35,6 +43,7 @@ export const ProfilePage: React.FC = () => {
   const [orders, setOrders] = useState<any[]>([]);
   const [diagnoses, setDiagnoses] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [sessions, setSessions] = useState<any[]>([]);
   const [loadingTabData, setLoadingTabData] = useState(false);
 
   useEffect(() => {
@@ -56,8 +65,46 @@ export const ProfilePage: React.FC = () => {
         if (res.success) setNotifications(res.data.notifications || []);
         setLoadingTabData(false);
       });
+    } else if (activeTab === 'security') {
+      setLoadingTabData(true);
+      api.getSessions().then((res) => {
+        if (res.success) setSessions(res.data.sessions || []);
+        else setStatusMsg({ type: 'error', text: res.error || 'Failed to load active sessions.' });
+        setLoadingTabData(false);
+      }).catch((error) => {
+        setStatusMsg({ type: 'error', text: error.message || 'Failed to load active sessions.' });
+        setLoadingTabData(false);
+      });
     }
   }, [activeTab]);
+
+  const revokeDevice = async (session: any) => {
+    try {
+      const res = await api.revokeSession(session._id);
+      if (res.success) {
+        if (session.current) logout();
+        else setSessions((current) => current.filter((item) => item._id !== session._id));
+      } else {
+        setStatusMsg({ type: 'error', text: res.error || 'Failed to revoke this session.' });
+      }
+    } catch (error: any) {
+      setStatusMsg({ type: 'error', text: error.message || 'Failed to revoke this session.' });
+    }
+  };
+
+  const revokeAllDevices = async () => {
+    try {
+      const res = await api.logoutAllSessions();
+      if (res.success) {
+        logout();
+        navigate('/login', { replace: true });
+      } else {
+        setStatusMsg({ type: 'error', text: res.error || 'Failed to revoke sessions.' });
+      }
+    } catch (error: any) {
+      setStatusMsg({ type: 'error', text: error.message || 'Failed to revoke sessions.' });
+    }
+  };
 
   const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,6 +114,7 @@ export const ProfilePage: React.FC = () => {
     try {
       const payload = {
         name,
+        ...(!user?.uniqueId ? { uniqueId } : {}),
         language,
         address: {
           village,
@@ -135,6 +183,7 @@ export const ProfilePage: React.FC = () => {
           { id: 'orders', label: 'My Input Orders', icon: ShoppingBag },
           { id: 'diagnoses', label: 'Disease Diagnosis Logs', icon: Stethoscope },
           { id: 'notifications', label: 'Notifications', icon: Bell },
+          { id: 'security', label: 'Security & Devices', icon: ShieldCheck },
         ].map((tab) => {
           const Icon = tab.icon;
           return (
@@ -180,12 +229,22 @@ export const ProfilePage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-semibold text-gray-700 mb-1">Phone Number (Read-only)</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={user?.phone || ''}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-500"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPhone ? 'text' : 'password'}
+                      disabled
+                      value={user?.phone || ''}
+                      className="w-full px-3 pr-10 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPhone((value) => !value)}
+                      aria-label={showPhone ? 'Hide phone number' : 'Show phone number'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
+                    >
+                      {showPhone ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -197,6 +256,35 @@ export const ProfilePage: React.FC = () => {
                   value={user?.email || ''}
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-500"
                 />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-gray-700 mb-1">Unique Login ID</label>
+                <div className="relative">
+                  <input
+                    type={showUniqueId ? 'text' : 'password'}
+                    required={!user?.uniqueId}
+                    minLength={3}
+                    maxLength={30}
+                    pattern="[A-Za-z0-9_]+"
+                    value={user?.uniqueId || uniqueId}
+                    disabled={Boolean(user?.uniqueId)}
+                    onChange={(e) => setUniqueId(e.target.value)}
+                    placeholder="Choose 3-30 letters, numbers, or underscores"
+                    className="w-full px-3 pr-10 py-2 rounded-xl border border-gray-300 text-sm disabled:bg-gray-50 disabled:text-gray-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowUniqueId((value) => !value)}
+                    aria-label={showUniqueId ? 'Hide unique login ID' : 'Show unique login ID'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
+                  >
+                    {showUniqueId ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="mt-1 text-[10px] text-gray-500">
+                  {user?.uniqueId ? 'Unique IDs cannot be changed.' : 'Set your permanent sign-in ID for future logins.'}
+                </p>
               </div>
 
               <div className="pt-2 border-t">
@@ -267,30 +355,15 @@ export const ProfilePage: React.FC = () => {
               {/* Language Selection */}
               <div>
                 <label className="block font-semibold text-gray-700 mb-1">Interface Language</label>
-                <div className="flex gap-4">
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="lang"
-                      value="en"
-                      checked={language === 'en'}
-                      onChange={() => setLanguage('en')}
-                      className="text-forest-800 focus:ring-forest-800"
-                    />
-                    <span>English</span>
-                  </label>
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="lang"
-                      value="kn"
-                      checked={language === 'kn'}
-                      onChange={() => setLanguage('kn')}
-                      className="text-forest-800 focus:ring-forest-800"
-                    />
-                    <span>ಕನ್ನಡ (Kannada)</span>
-                  </label>
-                </div>
+                <select
+                  value={language}
+                  onChange={(event) => setLanguage(event.target.value as SupportedLanguage)}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm"
+                >
+                  {supportedLanguageOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
               </div>
 
               <button
@@ -319,8 +392,27 @@ export const ProfilePage: React.FC = () => {
               <div className="p-3 bg-forest-50/70 rounded-xl space-y-1">
                 <p className="text-[11px] text-forest-900 font-bold">Verification Status</p>
                 <p className="text-[10px] text-forest-700 flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-accent" /> Verified Kisan Profile
+                  <ShieldCheck className="w-3.5 h-3.5 text-accent" />
+                  {user?.activeRole === 'expert'
+                    ? user.isVerified ? 'Doctor account verified' : 'Doctor verification pending'
+                    : user?.isActive === false ? 'Account suspended' : 'Account active'}
                 </p>
+              </div>
+
+              <div className="p-3 bg-gray-50 rounded-xl space-y-1 text-gray-600">
+                <p className="font-semibold text-gray-800">Unique Login ID</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px]">{showUniqueId ? (user?.uniqueId || 'Choose an ID in the profile form.') : '••••••••••'}</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowUniqueId((value) => !value)}
+                    aria-label={showUniqueId ? 'Hide unique login ID' : 'Show unique login ID'}
+                    className="text-gray-500"
+                  >
+                    {showUniqueId ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-[10px] text-gray-500">Once set, this ID cannot be changed.</p>
               </div>
 
               <div className="p-3 bg-gray-50 rounded-xl space-y-1 text-gray-600">
@@ -415,6 +507,38 @@ export const ProfilePage: React.FC = () => {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {activeTab === 'security' && (
+        <div className="card space-y-4">
+          {statusMsg?.type === 'error' && <p role="alert" className="text-xs text-red-700">{statusMsg.text}</p>}
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h3 className="font-bold text-sm text-gray-900">Active devices</h3>
+              <p className="text-xs text-gray-500">Sessions for this account across devices.</p>
+            </div>
+            <button type="button" onClick={revokeAllDevices} disabled={sessions.length === 0} className="rounded-lg border border-red-300 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50">
+              Log out all devices
+            </button>
+          </div>
+          {loadingTabData ? (
+            <p className="py-6 text-center text-xs text-gray-500">Loading active sessions...</p>
+          ) : sessions.length === 0 ? (
+            <p className="py-6 text-center text-xs text-gray-500">No active sessions found.</p>
+          ) : sessions.map((session) => (
+            <div key={session._id} className="flex flex-wrap justify-between items-center gap-3 rounded-xl border border-gray-100 p-3 text-xs">
+              <div>
+                <p className="font-bold text-gray-900">{session.deviceName}{session.current ? ' · This device' : ''}</p>
+                <p className="text-gray-500">{session.userAgent || 'Browser details unavailable'}</p>
+                <p className="mt-1 text-gray-500">Signed in {new Date(session.createdAt).toLocaleString()} · Last active {new Date(session.lastActiveAt).toLocaleString()}</p>
+                <span className="text-emerald-700">Active</span>
+              </div>
+              <button type="button" onClick={() => revokeDevice(session)} className="rounded-lg border border-red-300 px-3 py-1.5 font-bold text-red-700">
+                Log out device
+              </button>
+            </div>
+          ))}
         </div>
       )}
     </div>

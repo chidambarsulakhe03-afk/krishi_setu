@@ -8,10 +8,11 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "concurrently --names \"API,WEB\" --prefix-colors \"green,blue\" \"npm run dev:api\" \"npm run dev:web\"",
+    "dev": "concurrently --names \"API,WEB,AI\" --prefix-colors \"green,blue,yellow\" \"npm run dev:api\" \"npm run dev:web\" \"npm run dev:ai\"",
     "build:shared": "npm run --workspace=@kisan-setu/shared build",
     "dev:api": "npm run --workspace=@kisan-setu/api dev",
     "dev:web": "npm run --workspace=@kisan-setu/web dev",
+    "dev:ai": "python -m uvicorn services.ai.main:app --host 127.0.0.1 --port 8000 --reload",
     "dev:mobile": "npm run --workspace=@kisan-setu/mobile start",
     "seed": "npm run --workspace=@kisan-setu/api seed",
     "test:api": "npm run --workspace=@kisan-setu/api test",

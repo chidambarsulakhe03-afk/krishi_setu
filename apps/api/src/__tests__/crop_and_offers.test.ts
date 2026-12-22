@@ -2,13 +2,18 @@ import request from 'supertest';
 import { createApp } from '../app';
 import { connectDB, disconnectDB } from '../config/db';
 
+import { CropListing } from '../models/CropListing';
+import { User } from '../models/User';
+
 const app = createApp();
 
 beforeAll(async () => {
   await connectDB();
+  await User.deleteMany({ email: { $in: ['mallesh.crop@test.com', 'belgaum.buyer@test.com'] } });
 });
 
 afterAll(async () => {
+  await User.deleteMany({ email: { $in: ['mallesh.crop@test.com', 'belgaum.buyer@test.com'] } });
   await disconnectDB();
 });
 
@@ -18,34 +23,42 @@ describe('Crop Marketplace & Buyer Offers Flow', () => {
   let listingId = '';
   let offerId = '';
 
-  beforeAll(async () => {
-    // Register farmer
-    const fRes = await request(app)
-      .post('/api/auth/register')
-      .send({
-        name: 'Malleshappa',
-        email: 'mallesh.crop@test.com',
-        phone: '9888800001',
-        password: 'Password@123',
-        roles: ['farmer'],
-        activeRole: 'farmer',
-        address: { district: 'Belagavi', state: 'Karnataka', pincode: '590001' }
-      });
-    farmerToken = fRes.body.data.token;
+  const registerOrLogin = async (userData: any) => {
+    const regRes = await request(app).post('/api/auth/register').send(userData);
+    if (regRes.body?.data?.token) {
+      return regRes.body.data.token;
+    }
+    const loginRes = await request(app).post('/api/auth/login').send({
+      loginId: userData.uniqueId,
+      password: userData.password
+    });
+    return loginRes.body?.data?.token;
+  };
 
-    // Register buyer
-    const bRes = await request(app)
-      .post('/api/auth/register')
-      .send({
-        name: 'Belgaum Agro Wholesalers',
-        email: 'belgaum.buyer@test.com',
-        phone: '9888800002',
-        password: 'Password@123',
-        roles: ['buyer'],
-        activeRole: 'buyer',
-        address: { district: 'Belagavi', state: 'Karnataka', pincode: '590002' }
-      });
-    buyerToken = bRes.body.data.token;
+  beforeAll(async () => {
+    farmerToken = await registerOrLogin({
+      name: 'Malleshappa',
+      uniqueId: 'mallesh_crop',
+      email: 'mallesh.crop@test.com',
+      phone: '9888800001',
+      password: 'Password@123',
+      confirmPassword: 'Password@123',
+      roles: ['farmer'],
+      activeRole: 'farmer',
+      address: { district: 'Belagavi', state: 'Karnataka', pincode: '590001' }
+    });
+
+    buyerToken = await registerOrLogin({
+      name: 'Belgaum Agro Wholesalers',
+      uniqueId: 'belgaum_buyer',
+      email: 'belgaum.buyer@test.com',
+      phone: '9888800002',
+      password: 'Password@123',
+      confirmPassword: 'Password@123',
+      roles: ['buyer'],
+      activeRole: 'buyer',
+      address: { district: 'Belagavi', state: 'Karnataka', pincode: '590002' }
+    });
   });
 
   it('should allow farmer to publish a new harvest crop listing', async () => {
@@ -65,14 +78,29 @@ describe('Crop Marketplace & Buyer Offers Flow', () => {
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(res.body.data.listing._id).toBeDefined();
+    expect(res.body.data.listing).not.toHaveProperty('farmerPhone');
     listingId = res.body.data.listing._id;
+
+    const notifications = await request(app)
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${buyerToken}`);
+    expect(notifications.status).toBe(200);
+    expect(notifications.body.data.notifications).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        title: 'New crop listing near you',
+        message: expect.stringContaining('Salem Turmeric'),
+        link: `/crop-market/${listingId}`
+      })
+    ]));
   });
 
   it('should filter listings by cropName', async () => {
+    await CropListing.updateOne({ _id: listingId }, { $set: { farmerPhone: '9888800001' } });
     const res = await request(app).get('/api/crop-listings?cropName=Turmeric');
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.listings.length).toBeGreaterThanOrEqual(1);
+    expect(res.body.data.listings.every((listing: any) => !('farmerPhone' in listing))).toBe(true);
   });
 
   it('should allow buyer to submit a counter-offer on the crop listing', async () => {
@@ -80,7 +108,6 @@ describe('Crop Marketplace & Buyer Offers Flow', () => {
       .post(`/api/crop-listings/${listingId}/offers`)
       .set('Authorization', `Bearer ${buyerToken}`)
       .send({
-        listingId,
         offeredPricePerQuintal: 8900,
         quantityRequestedQuintals: 50,
         proposedPickupDate: '2026-10-25',
@@ -90,7 +117,16 @@ describe('Crop Marketplace & Buyer Offers Flow', () => {
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(res.body.data.offer.offeredPricePerQuintal).toBe(8900);
+    expect(res.body.data.offer).not.toHaveProperty('buyerPhone');
     offerId = res.body.data.offer._id;
+
+    const farmerNotifications = await request(app)
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${farmerToken}`);
+    expect(farmerNotifications.status).toBe(200);
+    expect(farmerNotifications.body.data.notifications).toEqual(expect.arrayContaining([
+      expect.objectContaining({ title: 'New Offer on Salem Turmeric', type: 'offer' })
+    ]));
   });
 
   it('should prevent farmer from submitting offer on their own listing', async () => {

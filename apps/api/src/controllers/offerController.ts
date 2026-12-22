@@ -11,7 +11,8 @@ export const createOffer = async (req: AuthRequest, res: Response): Promise<void
       return;
     }
 
-    const { listingId, offeredPricePerQuintal, quantityRequestedQuintals, proposedPickupDate, message, buyerCompany } = req.body;
+    const listingId = req.params.listingId;
+    const { offeredPricePerQuintal, quantityRequestedQuintals, proposedPickupDate, message, buyerCompany } = req.body;
 
     if (!listingId || !offeredPricePerQuintal || !quantityRequestedQuintals) {
       res.status(400).json({
@@ -41,7 +42,6 @@ export const createOffer = async (req: AuthRequest, res: Response): Promise<void
       cropName: listing.cropName,
       buyerId: req.user._id,
       buyerName: req.user.name,
-      buyerPhone: req.user.phone,
       buyerCompany: buyerCompany || 'Independent Buyer',
       offeredPricePerQuintal: priceNum,
       quantityRequestedQuintals: qtyNum,

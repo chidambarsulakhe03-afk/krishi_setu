@@ -14,11 +14,16 @@ export interface IExpertProfileDocument extends Document {
   availableDays: string[];
   bio: string;
   imageUrl?: string;
+  credentialUrls: string[];
+  verificationStatus: 'pending' | 'approved' | 'rejected';
   isVerified: boolean;
   hospitalOrClinicName?: string;
   location: {
     district: string;
     state: string;
+    addressLine?: string;
+    latitude?: number;
+    longitude?: number;
   };
   createdAt: Date;
   updatedAt: Date;
@@ -44,11 +49,16 @@ const ExpertProfileSchema = new Schema<IExpertProfileDocument>(
     availableDays: [{ type: String }],
     bio: { type: String, required: true },
     imageUrl: { type: String },
+    credentialUrls: [{ type: String }],
+    verificationStatus: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending', index: true },
     isVerified: { type: Boolean, default: false, index: true },
     hospitalOrClinicName: { type: String },
     location: {
       district: { type: String, required: true },
-      state: { type: String, required: true }
+      state: { type: String, required: true },
+      addressLine: { type: String },
+      latitude: { type: Number },
+      longitude: { type: Number }
     }
   },
   { timestamps: true }

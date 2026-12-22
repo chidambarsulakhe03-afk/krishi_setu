@@ -14,7 +14,6 @@ export interface IEquipment {
   _id: string;
   ownerId: string;
   ownerName: string;
-  ownerPhone: string;
   title: string;
   type: EquipmentType;
   machineModel: string;
@@ -27,6 +26,8 @@ export interface IEquipment {
     village?: string;
     district: string;
     state: string;
+    latitude?: number;
+    longitude?: number;
   };
   operationalRadiusKm: number;
   imageUrl: string;
@@ -47,10 +48,8 @@ export interface IBooking {
   equipmentType: EquipmentType;
   ownerId: string;
   ownerName: string;
-  ownerPhone: string;
   farmerId: string;
   farmerName: string;
-  farmerPhone: string;
   startDate: string;
   endDate: string;
   durationUnits: number;

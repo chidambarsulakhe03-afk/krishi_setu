@@ -27,7 +27,7 @@ const ProductSchema = new Schema<IProductDocument>(
   {
     sellerId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     sellerName: { type: String, required: true },
-    sellerPhone: { type: String },
+    sellerPhone: { type: String, select: false },
     title: { type: String, required: true, trim: true, index: true },
     description: { type: String, required: true },
     category: {

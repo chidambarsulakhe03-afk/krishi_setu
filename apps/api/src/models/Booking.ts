@@ -6,10 +6,10 @@ export interface IBookingDocument extends Document {
   equipmentType: string;
   ownerId: mongoose.Types.ObjectId;
   ownerName: string;
-  ownerPhone: string;
+  ownerPhone?: string;
   farmerId: mongoose.Types.ObjectId;
   farmerName: string;
-  farmerPhone: string;
+  farmerPhone?: string;
   startDate: string;
   endDate: string;
   durationUnits: number;
@@ -33,10 +33,10 @@ const BookingSchema = new Schema<IBookingDocument>(
     equipmentType: { type: String, required: true },
     ownerId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     ownerName: { type: String, required: true },
-    ownerPhone: { type: String, required: true },
+    ownerPhone: { type: String, select: false },
     farmerId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     farmerName: { type: String, required: true },
-    farmerPhone: { type: String, required: true },
+    farmerPhone: { type: String, select: false },
     startDate: { type: String, required: true },
     endDate: { type: String, required: true },
     durationUnits: { type: Number, required: true, min: 1 },

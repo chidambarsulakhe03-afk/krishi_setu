@@ -6,7 +6,7 @@ export interface IAppointmentDocument extends Document {
   expertSpecialization: string;
   farmerId: mongoose.Types.ObjectId;
   farmerName: string;
-  farmerPhone: string;
+  farmerPhone?: string;
   subject: string;
   description: string;
   cropOrAnimalDetails: {
@@ -33,7 +33,7 @@ const AppointmentSchema = new Schema<IAppointmentDocument>(
     expertSpecialization: { type: String, required: true },
     farmerId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     farmerName: { type: String, required: true },
-    farmerPhone: { type: String, required: true },
+    farmerPhone: { type: String, select: false },
     subject: { type: String, required: true, trim: true },
     description: { type: String, required: true },
     cropOrAnimalDetails: {

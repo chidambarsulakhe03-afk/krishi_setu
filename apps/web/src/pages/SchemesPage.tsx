@@ -24,10 +24,11 @@ export const SchemesPage: React.FC = () => {
 
   const categories = [
     { id: 'all', label: 'All Schemes' },
-    { id: 'direct_benefit', label: '💰 Direct Benefit Transfer (PM-KISAN)' },
-    { id: 'crop_insurance', label: '🛡️ Crop Insurance (PMFBY)' },
-    { id: 'credit_loan', label: '💳 Subsidized Loans (KCC)' },
-    { id: 'soil_organic', label: '🧪 Soil Health & Organic' },
+    { id: 'direct_benefit', label: 'Direct Benefit Transfer' },
+    { id: 'crop_insurance', label: 'Crop Insurance' },
+    { id: 'credit_loan', label: 'Loans & Credit' },
+    { id: 'soil_organic', label: 'Soil & Organic Farming' },
+    { id: 'irrigation_infra', label: 'Irrigation & Farm Infrastructure' },
   ];
 
   const fetchSchemes = async () => {
@@ -74,6 +75,18 @@ export const SchemesPage: React.FC = () => {
 
       {/* Filter and Search */}
       <div className="card space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-gray-600">Browse the major central and Karnataka farmer schemes below.</p>
+          <a
+            href="https://www.myscheme.gov.in/search"
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-bold text-forest-800 hover:text-accent flex items-center gap-1"
+          >
+            Search every scheme on MyScheme
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
         <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3" />

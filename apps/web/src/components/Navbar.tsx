@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { ThemeToggle } from './ThemeToggle';
+import { SupportedLanguage, supportedLanguageOptions } from '@kisan-setu/shared';
 import {
   Sprout,
   ShoppingBag,
@@ -17,7 +19,8 @@ import {
   Menu,
   X,
   Globe,
-  LayoutDashboard
+  LayoutDashboard,
+  BarChart3
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -31,16 +34,30 @@ export const Navbar: React.FC = () => {
   const [notificationsList, setNotificationsList] = useState<any[]>([]);
 
   useEffect(() => {
-    if (user) {
+    if (!user) {
+      setUnreadNotifications(0);
+      setNotificationsList([]);
+      return;
+    }
+
+    let active = true;
+    const loadNotifications = () => {
       api.getNotifications()
         .then((res) => {
-          if (res.success && res.data) {
+          if (active && res.success && res.data) {
             setUnreadNotifications(res.data.unreadCount || 0);
             setNotificationsList(res.data.notifications || []);
           }
         })
-        .catch(() => {});
-    }
+        .catch((error) => console.error('Failed to load notifications:', error));
+    };
+
+    loadNotifications();
+    const intervalId = window.setInterval(loadNotifications, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
   }, [user, location.pathname]);
 
   const handleMarkNotificationsRead = async () => {
@@ -53,14 +70,18 @@ export const Navbar: React.FC = () => {
 
   const navLinks = [
     { name: t.nav.dashboard, path: '/dashboard', icon: LayoutDashboard, requiresAuth: true },
-    { name: t.nav.marketplace, path: '/marketplace', icon: ShoppingBag },
     { name: t.nav.cropMarket, path: '/crop-market', icon: TrendingUp },
+    { name: (t.nav as any).mandiPrices || 'Mandi Rates', path: '/mandi-prices', icon: BarChart3 },
+    { name: t.nav.marketplace, path: '/marketplace', icon: ShoppingBag },
     { name: t.nav.equipment, path: '/equipment', icon: Tractor },
     { name: t.nav.experts, path: '/experts', icon: UserCheck },
     { name: t.nav.cropDoctor, path: '/crop-doctor', icon: Stethoscope },
     { name: t.nav.weather, path: '/weather-planning', icon: CloudSun },
     { name: t.nav.schemes, path: '/schemes', icon: Landmark }
   ];
+  const visibleNavLinks = user?.activeRole === 'buyer'
+    ? navLinks.filter((item) => ['/crop-market', '/mandi-prices'].includes(item.path))
+    : navLinks;
 
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-gray-100 shadow-xs">
@@ -69,18 +90,26 @@ export const Navbar: React.FC = () => {
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <div className="flex items-center gap-3">
             <span className="inline-block w-2 h-2 rounded-full bg-accent animate-pulse"></span>
-            <span className="hidden sm:inline">Kisan Toll-Free Helpline: <strong>1800-180-1551</strong> (Kisan Call Centre)</span>
-            <span className="sm:hidden">Helpline: <strong>1800-180-1551</strong></span>
+            {(!user || user.activeRole === 'farmer') && (
+              <>
+                <span className="hidden sm:inline">Kisan Toll-Free Helpline: <strong>1800-180-1551</strong> (Kisan Call Centre)</span>
+                <span className="sm:hidden">Helpline: <strong>1800-180-1551</strong></span>
+              </>
+            )}
           </div>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-1.5 cursor-pointer bg-forest-800/80 hover:bg-forest-800 px-2 py-0.5 rounded text-xs">
               <Globe className="w-3.5 h-3.5 text-accent" />
-              <button
-                onClick={() => setLanguage(language === 'en' ? 'kn' : 'en')}
-                className="font-medium hover:underline focus:outline-none"
+              <select
+                aria-label={t.common.language}
+                value={language}
+                onChange={(event) => setLanguage(event.target.value as SupportedLanguage)}
+                className="bg-transparent text-white font-medium focus:outline-none"
               >
-                {language === 'en' ? 'ಕನ್ನಡ (Kannada)' : 'English'}
-              </button>
+                {supportedLanguageOptions.map((option) => (
+                  <option key={option.value} value={option.value} className="text-gray-900">{option.label}</option>
+                ))}
+              </select>
             </div>
             {user && (
               <span className="hidden md:inline text-forest-100">
@@ -101,7 +130,7 @@ export const Navbar: React.FC = () => {
             </div>
             <div>
               <span className="text-xl font-bold tracking-tight text-forest-800 block leading-tight">
-                {language === 'kn' ? 'ಕಿಸಾನ್ ಸೇತು' : 'KisanSetu'}
+                {language === 'kn' ? 'ಕೃಷಿ ಸೇತು' : language === 'hi' ? 'कृषि सेतु' : language === 'mr' ? 'कृषी सेतू' : 'KrushiSetu'}
               </span>
               <span className="text-[10px] text-gray-500 font-medium tracking-wide uppercase block">
                 Smart Agriculture
@@ -110,8 +139,8 @@ export const Navbar: React.FC = () => {
           </Link>
 
           {/* Desktop Links */}
-          <nav className="hidden lg:flex items-center space-x-1 xl:space-x-2">
-            {navLinks.map((item) => {
+          <nav className="hidden 2xl:flex items-center space-x-1">
+            {visibleNavLinks.map((item) => {
               if (item.requiresAuth && !user) return null;
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
@@ -134,6 +163,7 @@ export const Navbar: React.FC = () => {
 
           {/* Right Action Buttons */}
           <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
             {user ? (
               <>
                 {/* Specific Role Dashboards */}
@@ -187,12 +217,29 @@ export const Navbar: React.FC = () => {
                         {notificationsList.length === 0 ? (
                           <p className="text-xs text-gray-500 text-center py-4">No notifications yet.</p>
                         ) : (
-                          notificationsList.map((n) => (
-                            <div key={n._id} className="p-2.5 rounded-xl bg-gray-50 hover:bg-forest-50/50 text-xs">
-                              <p className="font-semibold text-forest-900">{n.title}</p>
-                              <p className="text-gray-600 mt-0.5">{n.message}</p>
-                            </div>
-                          ))
+                          notificationsList.map((n) => {
+                            const content = (
+                              <>
+                                <p className="font-semibold text-forest-900">{n.title}</p>
+                                <p className="text-gray-600 mt-0.5">{n.message}</p>
+                              </>
+                            );
+                            const className = 'block p-2.5 rounded-xl bg-gray-50 hover:bg-forest-50/50 text-xs';
+                            return n.link ? (
+                              <Link
+                                key={n._id}
+                                to={n.link}
+                                onClick={() => setNotificationsOpen(false)}
+                                className={className}
+                              >
+                                {content}
+                              </Link>
+                            ) : (
+                              <div key={n._id} className={className}>
+                                {content}
+                              </div>
+                            );
+                          })
                         )}
                       </div>
                     </div>
@@ -240,7 +287,7 @@ export const Navbar: React.FC = () => {
             {/* Mobile menu toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100"
+              className="2xl:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100"
               aria-label="Toggle mobile menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -251,8 +298,8 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-gray-100 bg-white px-4 pt-3 pb-6 space-y-1">
-          {navLinks.map((item) => {
+        <div className="2xl:hidden border-t border-gray-100 bg-white px-4 pt-3 pb-6 space-y-1">
+          {visibleNavLinks.map((item) => {
             if (item.requiresAuth && !user) return null;
             const Icon = item.icon;
             const isActive = location.pathname === item.path;

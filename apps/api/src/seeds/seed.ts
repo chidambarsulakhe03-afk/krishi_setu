@@ -15,7 +15,7 @@ import { Notification } from '../models/Notification';
 
 export const seedDatabase = async (): Promise<void> => {
   try {
-    console.log('🌱 Starting KisanSetu Realistic Development Data Seeder...');
+    console.log('🌱 Starting KrushiSetu Realistic Development Data Seeder...');
     await connectDB();
 
     // Clear previous seed data
@@ -39,6 +39,7 @@ export const seedDatabase = async (): Promise<void> => {
     console.log('👤 Seeding accounts across all 5 roles...');
     const farmer = await User.create({
       name: 'Ramesh Patel',
+      uniqueId: 'ramesh_patel',
       email: 'farmer@kisansetu.in',
       phone: '9876543210',
       password: 'Farmer@123',
@@ -64,6 +65,7 @@ export const seedDatabase = async (): Promise<void> => {
 
     const buyer = await User.create({
       name: 'Vikram Agrawal',
+      uniqueId: 'vikram_agrawal',
       email: 'buyer@kisansetu.in',
       phone: '9876543211',
       password: 'Buyer@123',
@@ -82,6 +84,7 @@ export const seedDatabase = async (): Promise<void> => {
 
     const seller = await User.create({
       name: 'Basavaraj Shivappa',
+      uniqueId: 'basavaraj_s',
       email: 'seller@kisansetu.in',
       phone: '9876543212',
       password: 'Seller@123',
@@ -100,6 +103,7 @@ export const seedDatabase = async (): Promise<void> => {
 
     const expertUser = await User.create({
       name: 'Dr. R. K. Patil',
+      uniqueId: 'dr_rkpatil',
       email: 'expert@kisansetu.in',
       phone: '9876543213',
       password: 'Expert@123',
@@ -117,7 +121,8 @@ export const seedDatabase = async (): Promise<void> => {
     });
 
     const admin = await User.create({
-      name: 'KisanSetu Admin Office',
+      name: 'KrushiSetu Admin Office',
+      uniqueId: 'krushisetu_admin',
       email: 'admin@kisansetu.in',
       phone: '9876543214',
       password: 'Admin@123',
@@ -152,11 +157,18 @@ export const seedDatabase = async (): Promise<void> => {
       imageUrl: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=400&q=80',
       isVerified: true,
       hospitalOrClinicName: 'Dharwad Agronomic Research & Extension Clinic',
-      location: { district: 'Dharwad', state: 'Karnataka' }
+      location: {
+        district: 'Dharwad',
+        state: 'Karnataka',
+        addressLine: 'Near UAS Campus, Dharwad',
+        latitude: 15.4589,
+        longitude: 75.0078
+      }
     });
 
     const vetUser = await User.create({
       name: 'Dr. Sneha Hegde',
+      uniqueId: 'dr_sneha_hegde',
       email: 'vet@kisansetu.in',
       phone: '9876543215',
       password: 'Vet@123',
@@ -187,7 +199,13 @@ export const seedDatabase = async (): Promise<void> => {
       imageUrl: 'https://images.unsplash.com/photo-1594824813515-568b6d8ef0b2?auto=format&fit=crop&w=400&q=80',
       isVerified: true,
       hospitalOrClinicName: 'Malnad District Veterinary Hospital',
-      location: { district: 'Shivamogga', state: 'Karnataka' }
+      location: {
+        district: 'Shivamogga',
+        state: 'Karnataka',
+        addressLine: 'Main Veterinary Clinic, Shivamogga',
+        latitude: 13.9299,
+        longitude: 75.5681
+      }
     });
 
     // 3. Seed Agricultural Products
@@ -196,7 +214,6 @@ export const seedDatabase = async (): Promise<void> => {
       {
         sellerId: seller._id,
         sellerName: seller.name,
-        sellerPhone: seller.phone,
         title: 'Bikaneri Hybrid Tomato F1 High-Yield Seeds',
         description: 'Certified indeterminate hybrid tomato seeds resistant to bacterial wilt and tomato leaf curl virus (ToLCV). High firm fruit setting with 75-80 days harvest maturity.',
         category: 'seeds',
@@ -215,7 +232,6 @@ export const seedDatabase = async (): Promise<void> => {
       {
         sellerId: seller._id,
         sellerName: seller.name,
-        sellerPhone: seller.phone,
         title: 'Trichoderma Viride 1.5% WP Bio-Fungicide',
         description: 'Antagonistic biological fungicide highly effective against seed rot, damping-off, collar rot, and soil-borne Phytophthora/Rhizoctonia fungal infections.',
         category: 'organic_inputs',
@@ -234,7 +250,6 @@ export const seedDatabase = async (): Promise<void> => {
       {
         sellerId: seller._id,
         sellerName: seller.name,
-        sellerPhone: seller.phone,
         title: 'Cold-Pressed Pure Neem Oil (10,000 PPM Azadirachtin)',
         description: 'Natural broad-spectrum botanical pest deterrent. Emulsifiable concentrate effective against sucking pests, whiteflies, aphids, and leaf miners without harming pollinators.',
         category: 'organic_inputs',
@@ -253,7 +268,6 @@ export const seedDatabase = async (): Promise<void> => {
       {
         sellerId: seller._id,
         sellerName: seller.name,
-        sellerPhone: seller.phone,
         title: '16-Litre 12V Dual-Motor Battery Knapsack Sprayer',
         description: 'Heavy-duty agricultural sprayer with continuous 6-hour battery autonomy, brass telescopic lance, 4 interchangeable nozzles, and pressure regulator valve.',
         category: 'tools',
@@ -272,7 +286,6 @@ export const seedDatabase = async (): Promise<void> => {
       {
         sellerId: seller._id,
         sellerName: seller.name,
-        sellerPhone: seller.phone,
         title: 'Water Soluble NPK 19-19-19 Foliar Fertilizer',
         description: '100% water-soluble balanced crystalline fertilizer for fertigation and foliar spray. Promotes rapid vegetative growth, root branching, and fruit development.',
         category: 'fertilizers',
@@ -295,7 +308,6 @@ export const seedDatabase = async (): Promise<void> => {
     const crop1 = await CropListing.create({
       farmerId: farmer._id,
       farmerName: farmer.name,
-      farmerPhone: farmer.phone,
       cropName: 'Sona Masoori Paddy',
       variety: 'BPT-5204 (Samba Mahsuri)',
       quantityQuintals: 120,
@@ -322,7 +334,6 @@ export const seedDatabase = async (): Promise<void> => {
     const crop2 = await CropListing.create({
       farmerId: farmer._id,
       farmerName: farmer.name,
-      farmerPhone: farmer.phone,
       cropName: 'Fresh Hybrid Tomato',
       variety: 'Shivam Hybrid F1',
       quantityQuintals: 45,
@@ -354,7 +365,6 @@ export const seedDatabase = async (): Promise<void> => {
         cropName: crop1.cropName,
         buyerId: buyer._id,
         buyerName: buyer.name,
-        buyerPhone: buyer.phone,
         buyerCompany: 'Shree Laxmi Modern Rice Mill, Hubli',
         offeredPricePerQuintal: 2780,
         quantityRequestedQuintals: 80,
@@ -368,7 +378,6 @@ export const seedDatabase = async (): Promise<void> => {
         cropName: crop1.cropName,
         buyerId: buyer._id,
         buyerName: 'Karnatak Agro Traders',
-        buyerPhone: '9845012345',
         buyerCompany: 'APMC Yard Trader Hubli',
         offeredPricePerQuintal: 2700,
         quantityRequestedQuintals: 120,
@@ -382,7 +391,6 @@ export const seedDatabase = async (): Promise<void> => {
         cropName: crop2.cropName,
         buyerId: buyer._id,
         buyerName: buyer.name,
-        buyerPhone: buyer.phone,
         buyerCompany: 'Hubli Fresh Mandi Wholesalers',
         offeredPricePerQuintal: 1550,
         quantityRequestedQuintals: 45,
@@ -398,7 +406,6 @@ export const seedDatabase = async (): Promise<void> => {
     const tractor = await Equipment.create({
       ownerId: seller._id,
       ownerName: seller.name,
-      ownerPhone: seller.phone,
       title: 'Mahindra 575 DI (45 HP) Tractor + 42-Blade Rotavator',
       type: 'tractor',
       machineModel: 'Mahindra 575 DI Sarpanch 2023',
@@ -410,7 +417,9 @@ export const seedDatabase = async (): Promise<void> => {
       location: {
         village: 'Navalgund',
         district: 'Dharwad',
-        state: 'Karnataka'
+        state: 'Karnataka',
+        latitude: 15.5684,
+        longitude: 75.3621
       },
       operationalRadiusKm: 30,
       imageUrl: 'https://images.unsplash.com/photo-1595246140625-573b715d11dc?auto=format&fit=crop&w=800&q=80',
@@ -423,7 +432,6 @@ export const seedDatabase = async (): Promise<void> => {
     const drone = await Equipment.create({
       ownerId: seller._id,
       ownerName: seller.name,
-      ownerPhone: seller.phone,
       title: 'DGCA-Certified Agricultural Hexacopter Drone Sprayer (10L)',
       type: 'drone_sprayer',
       machineModel: 'AgriHawk Hexa-10L',
@@ -435,7 +443,9 @@ export const seedDatabase = async (): Promise<void> => {
       location: {
         village: 'Dharwad Town',
         district: 'Dharwad',
-        state: 'Karnataka'
+        state: 'Karnataka',
+        latitude: 15.4589,
+        longitude: 75.0078
       },
       operationalRadiusKm: 50,
       imageUrl: 'https://images.unsplash.com/photo-1527977966376-1c8408f9f108?auto=format&fit=crop&w=800&q=80',
@@ -453,10 +463,8 @@ export const seedDatabase = async (): Promise<void> => {
       equipmentType: tractor.type,
       ownerId: seller._id,
       ownerName: seller.name,
-      ownerPhone: seller.phone,
       farmerId: farmer._id,
       farmerName: farmer.name,
-      farmerPhone: farmer.phone,
       startDate: '2026-10-20',
       endDate: '2026-10-20',
       durationUnits: 4,
@@ -475,7 +483,6 @@ export const seedDatabase = async (): Promise<void> => {
       expertSpecialization: patilProfile.specialization,
       farmerId: farmer._id,
       farmerName: farmer.name,
-      farmerPhone: farmer.phone,
       subject: 'Lower leaves showing yellow target spots in 2-acre tomato field',
       description: 'Noticed dark concentric rings on the lower third of tomato foliage following continuous night dew. Stems currently look intact.',
       cropOrAnimalDetails: {
@@ -669,7 +676,7 @@ export const seedDatabase = async (): Promise<void> => {
       }
     ]);
 
-    console.log('✨ KisanSetu database seed completed successfully!');
+    console.log('✨ KrushiSetu database seed completed successfully!');
     console.log('\nDefault Test Accounts:');
     console.log('----------------------------------------------------');
     console.log('👨‍🌾 Farmer:     farmer@kisansetu.in  /  Farmer@123');

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { Sprout, Lock, User, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Sprout, Lock, User, AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
@@ -12,6 +12,7 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,6 +29,8 @@ export const LoginPage: React.FC = () => {
           navigate('/expert-dashboard');
         } else if (res.data.user.activeRole === 'admin') {
           navigate('/admin-dashboard');
+        } else if (res.data.user.activeRole === 'buyer') {
+          navigate('/crop-market');
         } else {
           navigate('/dashboard');
         }
@@ -35,7 +38,7 @@ export const LoginPage: React.FC = () => {
         setError(res.error || 'Login failed. Please check your credentials.');
       }
     } catch (err: any) {
-      setError(err.message || 'Network error occurred connecting to KisanSetu server.');
+      setError(err.message || 'Network error occurred connecting to KrushiSetu server.');
     } finally {
       setIsLoading(false);
     }
@@ -47,129 +50,119 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-2">
-          <div className="inline-flex w-12 h-12 rounded-2xl bg-forest-800 text-white items-center justify-center shadow-md">
-            <Sprout className="w-7 h-7 text-accent" />
-          </div>
-          <h2 className="text-2xl font-extrabold text-forest-900 tracking-tight">
-            Sign In to KisanSetu
-          </h2>
-          <p className="text-xs text-gray-500">
-            Enter your mobile number or registered email to continue.
-          </p>
+    <div className="login-page">
+      <aside className="login-story">
+        <Link to="/" className="login-brand">
+          <span className="login-brand-icon"><Sprout className="w-6 h-6" /></span>
+          <span>KrushiSetu</span>
+        </Link>
+        <div className="login-story-content">
+          <span className="login-eyebrow">Farmer-first digital marketplace</span>
+          <h1>Better harvests begin with the right connection.</h1>
+          <p>Buy, sell, rent and get expert advice in one trusted place.</p>
         </div>
+        <div className="login-story-trust">
+          <CheckCircle2 className="w-5 h-5" />
+          <span>Trusted by farmers across India</span>
+        </div>
+      </aside>
 
-        {/* Demo Fast-Login Presets */}
-        <div className="bg-forest-50/80 p-3.5 rounded-2xl border border-forest-100 space-y-2">
-          <p className="text-[11px] font-bold text-forest-800 uppercase tracking-wide">
-            1-Click Demo Login (Pre-filled):
-          </p>
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('farmer@kisansetu.in', 'Farmer@123')}
-              className="p-2 bg-white rounded-lg border border-forest-200 text-left hover:bg-forest-100 transition"
-            >
-              <span className="font-bold text-forest-900 block">👨‍🌾 Farmer</span>
-              <span className="text-[10px] text-gray-500">Ramesh Patel</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('buyer@kisansetu.in', 'Buyer@123')}
-              className="p-2 bg-white rounded-lg border border-forest-200 text-left hover:bg-forest-100 transition"
-            >
-              <span className="font-bold text-forest-900 block">🛒 Buyer</span>
-              <span className="text-[10px] text-gray-500">Vikram Agrawal</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('seller@kisansetu.in', 'Seller@123')}
-              className="p-2 bg-white rounded-lg border border-forest-200 text-left hover:bg-forest-100 transition"
-            >
-              <span className="font-bold text-forest-900 block">🏪 Seller / Owner</span>
-              <span className="text-[10px] text-gray-500">Basavaraj Shivappa</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('expert@kisansetu.in', 'Expert@123')}
-              className="p-2 bg-white rounded-lg border border-forest-200 text-left hover:bg-forest-100 transition"
-            >
-              <span className="font-bold text-forest-900 block">🩺 Agronomist</span>
-              <span className="text-[10px] text-gray-500">Dr. R. K. Patil</span>
-            </button>
+      <section className="login-panel">
+        <div className="login-form-wrap">
+          <div className="login-heading">
+            <h2>Welcome back</h2>
+            <p>Sign in to continue to KrushiSetu</p>
           </div>
-          <div className="text-center pt-1">
+
+          <div className="demo-login">
+            <p>Quick demo access</p>
+            <div className="demo-login-grid">
             <button
               type="button"
-              onClick={() => handleQuickLogin('admin@kisansetu.in', 'Admin@123')}
-              className="text-[11px] text-purple-700 hover:underline font-semibold"
+              onClick={() => handleQuickLogin('ramesh_patel', 'Farmer@123')}
+              className="demo-login-button"
             >
-              🛡️ Or Login as System Administrator (admin@kisansetu.in)
+              <span>Farmer</span>
+              <small>Ramesh Patel | ID: ramesh_patel</small>
             </button>
+            <button
+              type="button"
+              onClick={() => handleQuickLogin('vikram_agrawal', 'Buyer@123')}
+              className="demo-login-button"
+            >
+              <span>Buyer</span>
+              <small>Vikram Agrawal | ID: vikram_agrawal</small>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickLogin('basavaraj_s', 'Seller@123')}
+              className="demo-login-button"
+            >
+              <span>Seller</span>
+              <small>Basavaraj Shivappa | ID: basavaraj_s</small>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickLogin('dr_rkpatil', 'Expert@123')}
+              className="demo-login-button"
+            >
+              <span>Agronomist</span>
+              <small>Dr. R. K. Patil | ID: dr_rkpatil</small>
+            </button>
+            </div>
           </div>
-        </div>
 
         {error && (
-          <div className="p-3 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs flex items-center gap-2">
+          <div className="login-error">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="card space-y-4">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Phone Number or Email ID
-              </label>
-              <div className="relative">
+          <form onSubmit={handleSubmit} className="login-form">
+            <label>
+              <span>Login ID / Email / Phone</span>
+              <div className="login-input">
+                <User className="w-4 h-4" />
                 <input
                   type="text"
                   required
                   value={loginId}
                   onChange={(e) => setLoginId(e.target.value)}
-                  placeholder="e.g. 9876543210 or farmer@kisansetu.in"
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-forest-800 text-sm"
+                  placeholder="Enter login ID, email, or phone"
                 />
               </div>
-            </div>
+            </label>
 
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Password
-              </label>
-              <div className="relative">
+            <label>
+              <span>Password</span>
+              <div className="login-input">
+                <Lock className="w-4 h-4" />
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-forest-800 text-sm"
                 />
+                <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
-            </div>
+            </label>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full btn-primary py-3 text-sm font-semibold"
-            >
+            <button type="submit" disabled={isLoading} className="login-submit">
               {isLoading ? 'Signing In...' : 'Sign In'}
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          <div className="text-center pt-2 border-t text-xs text-gray-500">
+          <p className="login-register">
             Don't have an account yet?{' '}
-            <Link to="/register" className="text-forest-800 font-bold hover:underline">
-              Register Free
-            </Link>
-          </div>
+            <Link to="/register">Register free</Link>
+          </p>
         </div>
-      </div>
+      </section>
     </div>
   );
 };
