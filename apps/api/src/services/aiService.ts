@@ -109,7 +109,8 @@ const FALLBACK_PATHOLOGY_DATABASE: Record<string, Partial<AIAnalysisResult>> = {
 
 export class AIService {
   public static async analyzeImage(filePath: string, cropName?: string): Promise<AIAnalysisResult> {
-    const microserviceUrl = `${ENV.AI_SERVICE_URL}/predict`;
+    const microserviceBaseUrl = ENV.AI_SERVICE_URL.replace(/\/+$/, '');
+    const microserviceUrl = new URL('predict', `${microserviceBaseUrl}/`).toString();
 
     try {
       if (fs.existsSync(filePath)) {
