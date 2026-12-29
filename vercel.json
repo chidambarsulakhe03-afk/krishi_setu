@@ -5,7 +5,7 @@
       "root": "apps/api",
       "framework": "express",
       "entrypoint": "src/server.ts",
-      "installCommand": "REPO_ROOT=\"$(git rev-parse --show-toplevel)\" && npm --prefix \"$REPO_ROOT\" ci --workspace=@kisan-setu/shared --workspace=@kisan-setu/api --include-workspace-root",
+      "installCommand": "REPO_ROOT=\"$(git rev-parse --show-toplevel)\" && npm --prefix \"$REPO_ROOT\" ci --include-workspace-root",
       "buildCommand": "REPO_ROOT=\"$(git rev-parse --show-toplevel)\" && npm --prefix \"$REPO_ROOT\" run build:shared && npm --prefix \"$REPO_ROOT\" run --workspace=@kisan-setu/api build",
       "bindings": [
         {
@@ -19,7 +19,7 @@
     "web": {
       "root": "apps/web",
       "framework": "vite",
-      "installCommand": "REPO_ROOT=\"$(git rev-parse --show-toplevel)\" && npm --prefix \"$REPO_ROOT\" ci --workspace=@kisan-setu/shared --workspace=@kisan-setu/web --include-workspace-root",
+      "installCommand": "REPO_ROOT=\"$(git rev-parse --show-toplevel)\" && npm --prefix \"$REPO_ROOT\" ci --include-workspace-root",
       "buildCommand": "REPO_ROOT=\"$(git rev-parse --show-toplevel)\" && npm --prefix \"$REPO_ROOT\" run build:shared && npm --prefix \"$REPO_ROOT\" run --workspace=@kisan-setu/web build",
       "outputDirectory": "dist"
     },
