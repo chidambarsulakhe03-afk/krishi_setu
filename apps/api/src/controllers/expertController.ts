@@ -112,7 +112,7 @@ export const bookAppointment = async (req: AuthRequest, res: Response): Promise<
       return;
     }
 
-    const { expertId, subject, description, cropOrAnimalDetails, preferredDate, preferredTimeSlot, attachments } = req.body;
+    const { expertId, subject, description, cropOrAnimalDetails, preferredDate, preferredTimeSlot, attachments, meetingMode, meetingLocation } = req.body;
 
     if (!expertId || !subject || !description || !preferredDate || !cropOrAnimalDetails?.name) {
       res.status(400).json({
@@ -127,6 +127,10 @@ export const bookAppointment = async (req: AuthRequest, res: Response): Promise<
       res.status(404).json({ success: false, error: 'Selected expert not found.' });
       return;
     }
+    if (meetingMode === 'in_person' && !String(meetingLocation || '').trim()) {
+      res.status(400).json({ success: false, error: 'Provide a meeting location for an in-person consultation.' });
+      return;
+    }
 
     const appointment = new Appointment({
       expertId: expert._id,
@@ -139,6 +143,8 @@ export const bookAppointment = async (req: AuthRequest, res: Response): Promise<
       cropOrAnimalDetails,
       preferredDate,
       preferredTimeSlot: preferredTimeSlot || '10:00 AM - 12:00 PM',
+      meetingMode: meetingMode === 'in_person' ? 'in_person' : 'online',
+      meetingLocation: meetingMode === 'in_person' ? String(meetingLocation || '').trim() : undefined,
       attachments: attachments || [],
       status: 'requested'
     });

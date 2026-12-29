@@ -92,6 +92,8 @@ export const Navbar: React.FC = () => {
     ],
     seller: [
       { name: 'Seller Dashboard', path: '/seller-dashboard', icon: LayoutDashboard },
+      { name: 'Manage Product Listings', path: '/seller/products', icon: ShoppingBag },
+      { name: 'List Rental Equipment', path: '/seller/equipment/new', icon: Tractor },
       { name: 'Agricultural Marketplace', path: '/marketplace', icon: ShoppingBag },
       { name: 'Equipment Listings', path: '/equipment', icon: Tractor },
       { name: 'Orders Received', path: '/seller-dashboard?tab=orders', icon: PackageCheck }

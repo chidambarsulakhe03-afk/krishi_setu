@@ -22,6 +22,7 @@ export interface IOrderDocument extends Document {
   };
   paymentMethod: 'cash_on_delivery' | 'upi_on_delivery' | 'direct_bank_transfer';
   status: 'placed' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+  meetingRequest?: { requested: boolean; date?: string; time?: string; location?: string; status: 'not_requested' | 'requested' | 'confirmed' | 'declined' };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -59,6 +60,13 @@ const OrderSchema = new Schema<IOrderDocument>(
       enum: ['placed', 'confirmed', 'shipped', 'delivered', 'cancelled'],
       default: 'placed',
       index: true
+    },
+    meetingRequest: {
+      requested: { type: Boolean, default: false },
+      date: { type: String },
+      time: { type: String },
+      location: { type: String },
+      status: { type: String, enum: ['not_requested', 'requested', 'confirmed', 'declined'], default: 'not_requested' }
     }
   },
   { timestamps: true }

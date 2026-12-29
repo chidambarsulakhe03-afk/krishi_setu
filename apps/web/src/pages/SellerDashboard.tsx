@@ -82,7 +82,15 @@ export const SellerDashboard: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link to="/seller/products" className="btn-primary text-xs py-2 px-3.5">
+            <Plus className="w-3.5 h-3.5" />
+            List a Product
+          </Link>
+          <Link to="/seller/equipment/new" className="btn-secondary text-xs py-2 px-3.5">
+            <Tractor className="w-3.5 h-3.5" />
+            List Rental Equipment
+          </Link>
           <Link to="/marketplace" className="btn-primary text-xs py-2 px-3.5">
             <ShoppingBag className="w-3.5 h-3.5" />
             View Marketplace
@@ -93,6 +101,15 @@ export const SellerDashboard: React.FC = () => {
           </Link>
         </div>
       </div>
+
+      <section className="grid gap-3 sm:grid-cols-2">
+        <Link to="/seller/products" className="card flex items-center justify-between gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+          <div><h2 className="font-bold text-forest-900">Your product listings</h2><p className="mt-1 text-xs text-gray-500">Add supplies, edit stock, or pause listings.</p></div><Plus className="h-5 w-5 shrink-0 text-forest-700" />
+        </Link>
+        <Link to="/seller/equipment/new" className="card flex items-center justify-between gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+          <div><h2 className="font-bold text-forest-900">Offer equipment for hire</h2><p className="mt-1 text-xs text-gray-500">List a tractor, harvester, drone, or other machine.</p></div><Tractor className="h-5 w-5 shrink-0 text-forest-700" />
+        </Link>
+      </section>
 
       {/* Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -170,6 +187,8 @@ export const SellerDashboard: React.FC = () => {
                     </div>
                   ))}
                 </div>
+
+                {o.meetingRequest?.requested && <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sky-950"><p className="font-bold">Buyer requested an in-person meeting · {o.meetingRequest.status}</p><p>{o.meetingRequest.date} · {o.meetingRequest.time}</p><p>Suggested place: {o.meetingRequest.location}</p>{o.meetingRequest.status === 'requested' && <div className="mt-2 flex gap-2"><button type="button" onClick={async () => { const r = await api.updateOrderMeeting(o._id, 'confirmed'); if (r.success) fetchData(); else alert(r.error || 'Could not confirm meeting.'); }} className="btn-secondary px-3 py-1.5 text-xs">Confirm meeting</button><button type="button" onClick={async () => { const r = await api.updateOrderMeeting(o._id, 'declined'); if (r.success) fetchData(); else alert(r.error || 'Could not decline meeting.'); }} className="btn-outline px-3 py-1.5 text-xs">Decline</button></div>}</div>}
 
                 <div className="flex justify-between items-center pt-1 font-bold text-forest-900">
                   <span>Total Settlement Amount:</span>

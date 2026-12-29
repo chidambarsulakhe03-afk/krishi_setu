@@ -43,6 +43,10 @@ export const MarketplacePage: React.FC = () => {
   const [deliveryDistrict, setDeliveryDistrict] = useState(user?.address?.district || 'Dharwad');
   const [deliveryState, setDeliveryState] = useState(user?.address?.state || 'Karnataka');
   const [deliveryPincode, setDeliveryPincode] = useState(user?.address?.pincode || '580001');
+  const [requestSellerMeet, setRequestSellerMeet] = useState(false);
+  const [sellerMeetDate, setSellerMeetDate] = useState(new Date(Date.now() + 86400000).toISOString().split('T')[0]);
+  const [sellerMeetTime, setSellerMeetTime] = useState('10:00 AM - 12:00 PM');
+  const [sellerMeetLocation, setSellerMeetLocation] = useState('');
 
   const categories = [
     { id: 'all', label: 'All Supplies' },
@@ -137,7 +141,8 @@ export const MarketplacePage: React.FC = () => {
           state: deliveryState,
           pincode: deliveryPincode
         },
-        paymentMethod: 'cash_on_delivery'
+        paymentMethod: 'cash_on_delivery',
+        meetingRequest: requestSellerMeet ? { requested: true, date: sellerMeetDate, time: sellerMeetTime, location: sellerMeetLocation } : { requested: false }
       };
 
       const res = await api.placeOrder(payload);
@@ -411,6 +416,8 @@ export const MarketplacePage: React.FC = () => {
                     <Truck className="w-4 h-4 text-forest-700 shrink-0" />
                     <span>Free Delivery to Panchayat collection center. Cash / UPI on Delivery.</span>
                   </div>
+                  <label className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs font-semibold text-sky-950"><input type="checkbox" checked={requestSellerMeet} onChange={(e) => setRequestSellerMeet(e.target.checked)} className="mt-0.5 h-4 w-4 accent-forest-800" /><span>Ask the seller to meet in person to discuss this order</span></label>
+                  {requestSellerMeet && <div className="grid grid-cols-2 gap-2 rounded-xl border border-sky-100 p-3 text-xs"><label className="font-semibold text-gray-700">Date<input required type="date" value={sellerMeetDate} onChange={(e) => setSellerMeetDate(e.target.value)} className="mt-1 w-full rounded-lg border px-2 py-1.5 font-normal" /></label><label className="font-semibold text-gray-700">Time<select value={sellerMeetTime} onChange={(e) => setSellerMeetTime(e.target.value)} className="mt-1 w-full rounded-lg border px-2 py-1.5 font-normal"><option>10:00 AM - 12:00 PM</option><option>02:00 PM - 04:00 PM</option><option>05:00 PM - 07:00 PM</option></select></label><label className="col-span-2 font-semibold text-gray-700">Suggested meeting place<input required maxLength={200} value={sellerMeetLocation} onChange={(e) => setSellerMeetLocation(e.target.value)} placeholder="Shop, farm, or agreed public place" className="mt-1 w-full rounded-lg border px-2 py-1.5 font-normal" /></label></div>}
                 </div>
               )}
             </div>

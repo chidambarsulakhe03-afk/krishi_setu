@@ -9,6 +9,7 @@ import {
 import {
   createOffer,
   updateOfferStatus,
+  updateOfferMeeting,
   getOffersForListing,
   getMyOffers
 } from '../controllers/offerController';
@@ -27,5 +28,6 @@ router.delete('/:id', authenticate, requireRole('farmer', 'admin'), deleteCropLi
 router.get('/:listingId/offers', authenticate, requireRole('farmer', 'buyer', 'admin'), getOffersForListing);
 router.post('/:listingId/offers', authenticate, requireRole('buyer', 'farmer', 'admin'), createOffer);
 router.put('/offers/:id/status', authenticate, requireRole('farmer', 'admin'), updateOfferStatus);
+router.put('/offers/:id/meeting', authenticate, requireRole('farmer', 'admin'), updateOfferMeeting);
 
 export default router;

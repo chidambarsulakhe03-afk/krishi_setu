@@ -57,6 +57,20 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
+export const getMyProducts = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, error: 'Authentication required.' });
+      return;
+    }
+
+    const products = await Product.find({ sellerId: req.user._id }).sort({ createdAt: -1 });
+    res.status(200).json({ success: true, data: { products } });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
 export const getProductById = async (req: Request, res: Response): Promise<void> => {
   try {
     const product = await Product.findById(req.params.id);
@@ -201,7 +215,7 @@ export const placeOrder = async (req: AuthRequest, res: Response): Promise<void>
       return;
     }
 
-    const { items, shippingAddress, paymentMethod } = req.body;
+    const { items, shippingAddress, paymentMethod, meetingRequest } = req.body;
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       res.status(400).json({ success: false, error: 'Cart items cannot be empty.' });
@@ -251,6 +265,13 @@ export const placeOrder = async (req: AuthRequest, res: Response): Promise<void>
       totalAmount: calculatedTotal,
       shippingAddress: shippingAddress || req.user.address,
       paymentMethod: paymentMethod || 'cash_on_delivery',
+      meetingRequest: meetingRequest?.requested ? {
+        requested: true,
+        date: meetingRequest.date,
+        time: meetingRequest.time,
+        location: meetingRequest.location,
+        status: 'requested'
+      } : { requested: false, status: 'not_requested' },
       status: 'placed'
     });
 
@@ -292,6 +313,34 @@ export const getSellerOrders = async (req: AuthRequest, res: Response): Promise<
     }).sort({ createdAt: -1 });
 
     res.status(200).json({ success: true, data: { orders } });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+export const updateOrderMeeting = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, error: 'Authentication required.' });
+      return;
+    }
+    const { status } = req.body;
+    if (!['confirmed', 'declined'].includes(status)) {
+      res.status(400).json({ success: false, error: 'Meeting status must be confirmed or declined.' });
+      return;
+    }
+    const order = await Order.findById(req.params.id);
+    if (!order || !order.meetingRequest?.requested) {
+      res.status(404).json({ success: false, error: 'In-person meeting request not found.' });
+      return;
+    }
+    if (!order.items.some((item: any) => item.sellerId.toString() === req.user!._id.toString()) && !req.user.roles.includes('admin')) {
+      res.status(403).json({ success: false, error: 'Only a seller on this order can respond to its meeting request.' });
+      return;
+    }
+    order.meetingRequest.status = status;
+    await order.save();
+    res.status(200).json({ success: true, data: { order } });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });
   }

@@ -31,6 +31,10 @@ export const CropListingDetailPage: React.FC = () => {
   const [pickupDate, setPickupDate] = useState('');
   const [buyerCompany, setBuyerCompany] = useState('');
   const [message, setMessage] = useState('');
+  const [requestInspection, setRequestInspection] = useState(false);
+  const [inspectionDate, setInspectionDate] = useState(new Date(Date.now() + 86400000).toISOString().split('T')[0]);
+  const [inspectionTime, setInspectionTime] = useState('10:00 AM - 12:00 PM');
+  const [inspectionLocation, setInspectionLocation] = useState('');
   const [submittingOffer, setSubmittingOffer] = useState(false);
   const [offerMsg, setOfferMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -74,7 +78,13 @@ export const CropListingDetailPage: React.FC = () => {
         quantityRequestedQuintals: Number(requestedQty),
         proposedPickupDate: pickupDate,
         buyerCompany,
-        message
+        message,
+        meetingRequest: requestInspection ? {
+          requested: true,
+          date: inspectionDate,
+          time: inspectionTime,
+          location: inspectionLocation
+        } : { requested: false }
       });
 
       if (res.success) {
@@ -238,7 +248,10 @@ export const CropListingDetailPage: React.FC = () => {
                         <p>Buyer: <strong>{offer.buyerName}</strong> ({offer.buyerCompany || 'Wholesaler'})</p>
                         {offer.proposedPickupDate && <p>Proposed Pickup: {offer.proposedPickupDate}</p>}
                         {offer.message && <p className="italic text-gray-600">"{offer.message}"</p>}
+                        {offer.meetingRequest?.requested && <div className="mt-2 rounded-xl border border-sky-200 bg-sky-50 p-2.5 text-sky-950"><p className="font-bold">In-person crop inspection: {offer.meetingRequest.status}</p><p>{offer.meetingRequest.date} · {offer.meetingRequest.time}</p><p>{offer.meetingRequest.location}</p></div>}
                       </div>
+
+                      {offer.meetingRequest?.status === 'requested' && <div className="flex gap-2"><button type="button" onClick={async () => { const r = await api.updateOfferMeeting(offer._id, 'confirmed'); if (r.success) fetchListingData(); else alert(r.error || 'Could not confirm meeting.'); }} className="btn-secondary px-3 py-1.5 text-xs">Confirm inspection</button><button type="button" onClick={async () => { const r = await api.updateOfferMeeting(offer._id, 'declined'); if (r.success) fetchListingData(); else alert(r.error || 'Could not decline meeting.'); }} className="btn-outline px-3 py-1.5 text-xs">Decline</button></div>}
 
                       {offer.status === 'pending' && (
                         <div className="flex gap-2 pt-2 border-t border-gray-200/60">
@@ -338,6 +351,12 @@ export const CropListingDetailPage: React.FC = () => {
                     className="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-forest-800"
                   />
                 </div>
+
+                <label className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs font-semibold text-sky-950">
+                  <input type="checkbox" checked={requestInspection} onChange={(e) => setRequestInspection(e.target.checked)} className="h-4 w-4 accent-forest-800" />
+                  Request an in-person visit to inspect the crop before purchase
+                </label>
+                {requestInspection && <div className="grid gap-3 rounded-xl border border-sky-100 p-3 sm:grid-cols-2"><label className="text-xs font-semibold text-gray-700">Visit date<input required type="date" value={inspectionDate} onChange={(e) => setInspectionDate(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" /></label><label className="text-xs font-semibold text-gray-700">Time window<select value={inspectionTime} onChange={(e) => setInspectionTime(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"><option>10:00 AM - 12:00 PM</option><option>02:00 PM - 04:00 PM</option><option>05:00 PM - 07:00 PM</option></select></label><label className="text-xs font-semibold text-gray-700 sm:col-span-2">Meeting place<input required maxLength={200} value={inspectionLocation} onChange={(e) => setInspectionLocation(e.target.value)} placeholder="Farm, village, or agreed public meeting point" className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" /></label></div>}
 
                 <div>
                   <label className="block font-semibold text-gray-700 mb-1">

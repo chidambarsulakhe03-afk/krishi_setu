@@ -96,6 +96,7 @@ export const ExpertDashboard: React.FC = () => {
                   <p className="text-gray-500">
                     Farmer: <strong>{a.farmerName}</strong> • Preferred: <strong>{a.preferredDate}</strong> ({a.preferredTimeSlot})
                   </p>
+                  <p className="font-semibold text-forest-800">{a.meetingMode === 'in_person' ? `In person · ${a.meetingLocation || 'Location to be agreed'}` : 'Online consultation'}</p>
                 </div>
 
                 <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${

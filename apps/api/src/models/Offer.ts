@@ -14,6 +14,13 @@ export interface IOfferDocument extends Document {
   message?: string;
   status: 'pending' | 'accepted' | 'rejected' | 'countered';
   farmerResponseNote?: string;
+  meetingRequest?: {
+    requested: boolean;
+    date?: string;
+    time?: string;
+    location?: string;
+    status: 'not_requested' | 'requested' | 'confirmed' | 'declined';
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -37,7 +44,14 @@ const OfferSchema = new Schema<IOfferDocument>(
       default: 'pending',
       index: true
     },
-    farmerResponseNote: { type: String }
+    farmerResponseNote: { type: String },
+    meetingRequest: {
+      requested: { type: Boolean, default: false },
+      date: { type: String },
+      time: { type: String },
+      location: { type: String },
+      status: { type: String, enum: ['not_requested', 'requested', 'confirmed', 'declined'], default: 'not_requested' }
+    }
   },
   { timestamps: true }
 );

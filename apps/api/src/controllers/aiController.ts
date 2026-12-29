@@ -59,7 +59,7 @@ export const handleFarmingAssistantChat = async (req: Request, res: Response): P
       }
     }
 
-    const assistantResult = ENV.OPENROUTER_API_KEY
+    let assistantResult = ENV.OPENROUTER_API_KEY
       ? await OpenRouterService.askFarmingAssistant(
         userQuery,
         sanitizedHistory,
@@ -72,6 +72,24 @@ export const handleFarmingAssistantChat = async (req: Request, res: Response): P
         selectedLanguage,
         roleInstruction
       );
+
+    // OpenRouter model availability can change even while a model remains
+    // configured. Keep chat usable by falling back to Gemini when that happens.
+    if (ENV.OPENROUTER_API_KEY && !assistantResult.success) {
+      const fallbackResult = await GeminiService.askFarmingAssistant(
+        userQuery,
+        sanitizedHistory,
+        selectedLanguage,
+        roleInstruction
+      );
+      if (fallbackResult.success) {
+        assistantResult = {
+          ...fallbackResult,
+          isFallback: true,
+          modelUsed: fallbackResult.modelUsed || 'gemini-fallback'
+        };
+      }
+    }
 
     res.status(200).json({
       success: true,

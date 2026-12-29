@@ -17,6 +17,8 @@ export interface IAppointmentDocument extends Document {
   };
   preferredDate: string;
   preferredTimeSlot: string;
+  meetingMode: 'online' | 'in_person';
+  meetingLocation?: string;
   status: 'requested' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
   prescriptionOrAdvice?: string;
   doctorNotes?: string;
@@ -44,6 +46,8 @@ const AppointmentSchema = new Schema<IAppointmentDocument>(
     },
     preferredDate: { type: String, required: true },
     preferredTimeSlot: { type: String, required: true },
+    meetingMode: { type: String, enum: ['online', 'in_person'], default: 'online' },
+    meetingLocation: { type: String, trim: true },
     status: {
       type: String,
       enum: ['requested', 'confirmed', 'in_progress', 'completed', 'cancelled'],

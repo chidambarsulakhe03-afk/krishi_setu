@@ -145,6 +145,13 @@ export const api = {
     return res.json();
   },
 
+  async getMyProducts() {
+    const res = await authenticatedFetch(`${API_BASE}/products/mine`, {
+      headers: getAuthHeaders()
+    });
+    return res.json();
+  },
+
   async getProductById(id: string) {
     const res = await fetch(`${API_BASE}/products/${id}`);
     return res.json();
@@ -155,6 +162,23 @@ export const api = {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
+    });
+    return res.json();
+  },
+
+  async updateProduct(id: string, data: any) {
+    const res = await authenticatedFetch(`${API_BASE}/products/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data)
+    });
+    return res.json();
+  },
+
+  async deleteProduct(id: string) {
+    const res = await authenticatedFetch(`${API_BASE}/products/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
     });
     return res.json();
   },
@@ -178,6 +202,15 @@ export const api = {
   async getSellerOrders() {
     const res = await authenticatedFetch(`${API_BASE}/products/orders/seller-orders`, {
       headers: getAuthHeaders()
+    });
+    return res.json();
+  },
+
+  async updateOrderMeeting(orderId: string, status: 'confirmed' | 'declined') {
+    const res = await authenticatedFetch(`${API_BASE}/products/orders/${orderId}/meeting`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ status })
     });
     return res.json();
   },
@@ -250,6 +283,15 @@ export const api = {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify({ status, farmerResponseNote })
+    });
+    return res.json();
+  },
+
+  async updateOfferMeeting(offerId: string, status: 'confirmed' | 'declined') {
+    const res = await authenticatedFetch(`${API_BASE}/crop-listings/offers/${offerId}/meeting`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ status })
     });
     return res.json();
   },

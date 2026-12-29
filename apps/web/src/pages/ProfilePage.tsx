@@ -493,6 +493,7 @@ export const ProfilePage: React.FC = () => {
                       </div>
                     ))}
                   </div>
+                  {o.meetingRequest?.requested && <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sky-950"><p className="font-bold">In-person meeting request · {o.meetingRequest.status}</p><p>{o.meetingRequest.date} · {o.meetingRequest.time} · {o.meetingRequest.location}</p></div>}
 
                   <div className="flex justify-between items-center pt-1 font-bold text-forest-900 border-t">
                     <span>Total Amount:</span>
@@ -535,6 +536,7 @@ export const ProfilePage: React.FC = () => {
                       ₹{offer.offeredPricePerQuintal?.toLocaleString('en-IN')} / quintal · {offer.quantityRequestedQuintals} quintals · Total ₹{offer.totalOfferAmount?.toLocaleString('en-IN')}
                     </p>
                     {offer.farmerResponseNote && <p className="text-gray-600">Farmer: {offer.farmerResponseNote}</p>}
+                    {offer.meetingRequest?.requested && <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sky-950"><p className="font-bold">Crop inspection meeting · {offer.meetingRequest.status}</p><p>{offer.meetingRequest.date} · {offer.meetingRequest.time} · {offer.meetingRequest.location}</p></div>}
                     {listing?._id ? (
                       <Link to={`/crop-market/${listing._id}`} className="inline-flex font-semibold text-forest-800 hover:underline">
                         View crop listing

@@ -37,6 +37,8 @@ export const ExpertsPage: React.FC = () => {
   const [symptomsDescription, setSymptomsDescription] = useState('Dark lesions spreading upward from oldest branches after heavy dew.');
   const [preferredDate, setPreferredDate] = useState(new Date(Date.now() + 86400000).toISOString().split('T')[0]);
   const [preferredSlot, setPreferredSlot] = useState('10:00 AM - 12:00 PM');
+  const [meetingMode, setMeetingMode] = useState<'online' | 'in_person'>('online');
+  const [meetingLocation, setMeetingLocation] = useState(user?.address?.village || user?.address?.district || '');
 
   const [submittingBooking, setSubmittingBooking] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState<string | null>(null);
@@ -115,7 +117,9 @@ export const ExpertsPage: React.FC = () => {
           symptomsDescription
         },
         preferredDate,
-        preferredTimeSlot: preferredSlot
+        preferredTimeSlot: preferredSlot,
+        meetingMode,
+        meetingLocation
       };
 
       const res = await api.bookAppointment(selectedExpert._id, payload);
@@ -445,6 +449,15 @@ export const ExpertsPage: React.FC = () => {
                 </div>
 
                 <div>
+                  <label className="block font-semibold text-gray-700 mb-1">Consultation format</label>
+                  <select value={meetingMode} onChange={(e) => setMeetingMode(e.target.value as 'online' | 'in_person')} className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm">
+                    <option value="online">Online consultation</option>
+                    <option value="in_person">Meet the doctor in person</option>
+                  </select>
+                </div>
+                {meetingMode === 'in_person' && <div><label className="block font-semibold text-gray-700 mb-1">Suggested meeting place</label><input required maxLength={200} value={meetingLocation} onChange={(e) => setMeetingLocation(e.target.value)} placeholder="Clinic, farm, or agreed public place" className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" /><p className="mt-1 text-[11px] text-gray-500">The doctor will confirm the appointment and meeting details.</p></div>}
+
+                <div>
                   <label className="block font-semibold text-gray-700 mb-1">Problem Subject / Main Concern</label>
                   <input
                     type="text"
@@ -538,6 +551,7 @@ export const ExpertsPage: React.FC = () => {
                     </div>
 
                     <p className="text-gray-600">Case: {app.cropOrAnimalDetails?.name} • Preferred: {app.preferredDate} ({app.preferredTimeSlot})</p>
+                    <p className="font-semibold text-forest-800">{app.meetingMode === 'in_person' ? `In person · ${app.meetingLocation || 'Location to be agreed'}` : 'Online consultation'}</p>
                     <p className="text-gray-500">Symptoms: {app.cropOrAnimalDetails?.symptomsDescription}</p>
 
                     {app.prescriptionOrAdvice && (

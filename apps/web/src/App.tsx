@@ -18,6 +18,8 @@ import { MandiPricesPage } from './pages/MandiPricesPage';
 import { CropListingDetailPage } from './pages/CropListingDetailPage';
 import { NewCropListingPage } from './pages/NewCropListingPage';
 import { EquipmentPage } from './pages/EquipmentPage';
+import { SellerProductsPage } from './pages/SellerProductsPage';
+import { SellerEquipmentPage } from './pages/SellerEquipmentPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { ExpertsPage } from './pages/ExpertsPage';
 import { CropDoctorPage } from './pages/CropDoctorPage';
@@ -149,6 +151,8 @@ const AppShell: React.FC = () => {
           <Route path="/crop-market/:id" element={<RoleRoute roles={['farmer', 'buyer']} allowGuest><CropListingDetailPage /></RoleRoute>} />
           <Route path="/equipment" element={<RoleRoute roles={['farmer', 'seller']} allowGuest><EquipmentPage /></RoleRoute>} />
           <Route path="/equipment/my-bookings" element={<RoleRoute roles={['farmer']}><MyBookingsPage /></RoleRoute>} />
+          <Route path="/seller/products" element={<RoleRoute roles={['seller']}><SellerProductsPage /></RoleRoute>} />
+          <Route path="/seller/equipment/new" element={<RoleRoute roles={['seller']}><SellerEquipmentPage /></RoleRoute>} />
           <Route path="/experts" element={<RoleRoute roles={['farmer']} allowGuest><ExpertsPage /></RoleRoute>} />
           <Route path="/crop-doctor" element={<RoleRoute roles={['farmer']} allowGuest><CropDoctorPage /></RoleRoute>} />
           <Route path="/weather-planning" element={<RoleRoute roles={['farmer']} allowGuest><WeatherPlanningPage /></RoleRoute>} />
