@@ -91,9 +91,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchRole = async (newRole: UserRole) => {
-    if (!user) return;
-    const updated = { ...user, activeRole: newRole };
-    updateUser(updated);
+    if (!user || !user.roles.includes(newRole)) return;
+    try {
+      const res = await api.updateProfile({ activeRole: newRole });
+      if (res.success && res.data?.user) {
+        updateUser(res.data.user);
+      }
+    } catch (error) {
+      console.error('Failed to switch active role:', error);
+    }
   };
 
   return (

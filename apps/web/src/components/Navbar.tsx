@@ -20,7 +20,10 @@ import {
   X,
   Globe,
   LayoutDashboard,
-  BarChart3
+  BarChart3,
+  PackageCheck,
+  Truck,
+  ShieldCheck
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -79,9 +82,40 @@ export const Navbar: React.FC = () => {
     { name: t.nav.weather, path: '/weather-planning', icon: CloudSun },
     { name: t.nav.schemes, path: '/schemes', icon: Landmark }
   ];
-  const visibleNavLinks = user?.activeRole === 'buyer'
-    ? navLinks.filter((item) => ['/crop-market', '/mandi-prices'].includes(item.path))
-    : navLinks;
+
+  const getRoleNavLinks = () => {
+    const role = user?.activeRole;
+    if (!role) return navLinks;
+    if (role === 'farmer') return navLinks;
+    if (role === 'buyer') {
+      return [
+        { name: 'Browse Crop Market', path: '/crop-market', icon: TrendingUp },
+        { name: 'Agricultural Marketplace', path: '/marketplace', icon: ShoppingBag },
+        { name: 'My Orders', path: '/profile?tab=orders', icon: PackageCheck, requiresAuth: true }
+      ];
+    }
+    if (role === 'seller') {
+      return [
+        { name: 'Seller Dashboard', path: '/seller-dashboard', icon: LayoutDashboard, requiresAuth: true },
+        { name: 'Agricultural Marketplace', path: '/marketplace', icon: ShoppingBag },
+        { name: 'Orders Received', path: '/seller-dashboard?tab=orders', icon: Truck, requiresAuth: true }
+      ];
+    }
+    if (role === 'expert') {
+      return [
+        { name: 'Doctor Dashboard', path: '/expert-dashboard', icon: UserCheck, requiresAuth: true }
+      ];
+    }
+    if (role === 'admin') {
+      return [
+        { name: t.nav.adminDashboard, path: '/admin-dashboard', icon: ShieldCheck, requiresAuth: true }
+      ];
+    }
+    return navLinks;
+  };
+
+  const visibleNavLinks = getRoleNavLinks();
+  const compactDesktopNav = visibleNavLinks.length <= 4;
 
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-gray-100 shadow-xs">
@@ -139,11 +173,13 @@ export const Navbar: React.FC = () => {
           </Link>
 
           {/* Desktop Links */}
-          <nav className="hidden 2xl:flex items-center space-x-1">
+          <nav className={compactDesktopNav ? 'hidden md:flex items-center space-x-1' : 'hidden 2xl:flex items-center space-x-1'}>
             {visibleNavLinks.map((item) => {
               if (item.requiresAuth && !user) return null;
               const Icon = item.icon;
-              const isActive = location.pathname === item.path;
+              const isActive = item.path.includes('?')
+                ? `${location.pathname}${location.search}` === item.path
+                : location.pathname === item.path && !location.search;
               return (
                 <Link
                   key={item.path}
@@ -166,8 +202,8 @@ export const Navbar: React.FC = () => {
             <ThemeToggle />
             {user ? (
               <>
-                {/* Specific Role Dashboards */}
-                {user.roles.includes('seller') && (
+                {/* Specific Role Dashboards (only shown as quick switcher when in another role) */}
+                {user.roles.includes('seller') && user.activeRole !== 'seller' && (
                   <Link
                     to="/seller-dashboard"
                     className="hidden md:inline-flex text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
@@ -175,7 +211,7 @@ export const Navbar: React.FC = () => {
                     {t.nav.sellerDashboard}
                   </Link>
                 )}
-                {user.roles.includes('expert') && (
+                {user.roles.includes('expert') && user.activeRole !== 'expert' && (
                   <Link
                     to="/expert-dashboard"
                     className="hidden md:inline-flex text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100"
@@ -183,7 +219,7 @@ export const Navbar: React.FC = () => {
                     {t.nav.expertDashboard}
                   </Link>
                 )}
-                {user.roles.includes('admin') && (
+                {user.roles.includes('admin') && user.activeRole !== 'admin' && (
                   <Link
                     to="/admin-dashboard"
                     className="hidden md:inline-flex text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100"
@@ -287,7 +323,7 @@ export const Navbar: React.FC = () => {
             {/* Mobile menu toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="2xl:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100"
+              className={compactDesktopNav ? 'md:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100' : '2xl:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100'}
               aria-label="Toggle mobile menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -298,11 +334,13 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="2xl:hidden border-t border-gray-100 bg-white px-4 pt-3 pb-6 space-y-1">
+        <div className={compactDesktopNav ? 'md:hidden border-t border-gray-100 bg-white px-4 pt-3 pb-6 space-y-1' : '2xl:hidden border-t border-gray-100 bg-white px-4 pt-3 pb-6 space-y-1'}>
           {visibleNavLinks.map((item) => {
             if (item.requiresAuth && !user) return null;
             const Icon = item.icon;
-            const isActive = location.pathname === item.path;
+            const isActive = item.path.includes('?')
+              ? `${location.pathname}${location.search}` === item.path
+              : location.pathname === item.path && !location.search;
             return (
               <Link
                 key={item.path}
@@ -328,7 +366,7 @@ export const Navbar: React.FC = () => {
                 <User className="w-5 h-5 text-gray-400" />
                 {t.nav.profile}
               </Link>
-              {user.roles.includes('seller') && (
+              {user.roles.includes('seller') && user.activeRole !== 'seller' && (
                 <Link
                   to="/seller-dashboard"
                   onClick={() => setMobileMenuOpen(false)}
@@ -338,7 +376,7 @@ export const Navbar: React.FC = () => {
                   {t.nav.sellerDashboard}
                 </Link>
               )}
-              {user.roles.includes('expert') && (
+              {user.roles.includes('expert') && user.activeRole !== 'expert' && (
                 <Link
                   to="/expert-dashboard"
                   onClick={() => setMobileMenuOpen(false)}
@@ -348,7 +386,7 @@ export const Navbar: React.FC = () => {
                   {t.nav.expertDashboard}
                 </Link>
               )}
-              {user.roles.includes('admin') && (
+              {user.roles.includes('admin') && user.activeRole !== 'admin' && (
                 <Link
                   to="/admin-dashboard"
                   onClick={() => setMobileMenuOpen(false)}

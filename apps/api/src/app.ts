@@ -25,8 +25,25 @@ export const createApp = (): Application => {
   // Basic security and request parsing
   app.use(helmet({ crossOriginResourcePolicy: false }));
   const allowedOrigins = ENV.CLIENT_URL.split(',').map((origin) => origin.trim()).filter(Boolean);
+  const isDevLocalOrigin = (origin: string): boolean => {
+    if (ENV.NODE_ENV === 'production') return false;
+    try {
+      const { protocol, hostname } = new URL(origin);
+      if (protocol !== 'http:' && protocol !== 'https:') return false;
+      return (
+        hostname === 'localhost' ||
+        hostname === '127.0.0.1' ||
+        hostname === '[::1]' ||
+        /^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+        /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+        /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(hostname)
+      );
+    } catch {
+      return false;
+    }
+  };
   app.use(cors({
-    origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)),
+    origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin) || isDevLocalOrigin(origin)),
     credentials: true
   }));
   app.use(express.json({ limit: '15mb' }));

@@ -410,7 +410,7 @@ export const CropDoctorPage: React.FC = () => {
                   </div>
 
                   {/* Consult Expert CTA */}
-                  {result.consultationSuggested && (
+                  {result.consultationSuggested && user?.activeRole !== 'expert' && (
                     <div className="pt-2 border-t flex flex-col sm:flex-row justify-between items-center gap-3">
                       <div className="text-xs text-gray-600">
                         <strong className="text-gray-900">High severity detected.</strong> Would you like a university agronomist to review this case?

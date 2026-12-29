@@ -18,17 +18,18 @@ export const Footer: React.FC = () => {
       ]
     : user?.activeRole === 'buyer'
       ? [
-          { label: 'Browse Crop Lots', path: '/crop-market' },
-          { label: 'Live Mandi Rates', path: '/mandi-prices' }
+          { label: 'Browse Crop Market', path: '/crop-market' },
+          { label: 'Agricultural Marketplace', path: '/marketplace' },
+          { label: 'My Orders', path: '/profile?tab=orders' }
         ]
       : user?.activeRole === 'seller'
         ? [
-            { label: 'Supplier Dashboard', path: '/seller-dashboard' },
-            { label: 'Agri Marketplace', path: '/marketplace' },
-            { label: 'Equipment Listings', path: '/equipment' }
+            { label: 'Seller Dashboard', path: '/seller-dashboard' },
+            { label: 'Agricultural Marketplace', path: '/marketplace' },
+            { label: 'Orders Received', path: '/seller-dashboard?tab=orders' }
           ]
         : user?.activeRole === 'expert'
-          ? [{ label: 'Expert Dashboard', path: '/expert-dashboard' }]
+          ? [{ label: 'Doctor Dashboard', path: '/expert-dashboard' }]
           : [{ label: 'Admin Dashboard', path: '/admin-dashboard' }];
   const resourceHeading = isFarmerPortal
     ? 'Farmer Services'

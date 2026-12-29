@@ -142,6 +142,7 @@ export const AIAssistantWidget: React.FC = () => {
 
   // Fetch AI status
   useEffect(() => {
+    if (role === 'expert') return;
     api.getAIStatus()
       .then((res) => {
         if (res.success && res.data) {
@@ -149,7 +150,7 @@ export const AIAssistantWidget: React.FC = () => {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [role]);
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -248,6 +249,8 @@ export const AIAssistantWidget: React.FC = () => {
       }
     ]);
   };
+
+  if (role === 'expert') return null;
 
   return (
     <>

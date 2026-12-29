@@ -244,6 +244,37 @@ describe('Authentication & Role-Based Access Control', () => {
     expect(res.body.code).toBe('FORBIDDEN_ROLE');
   });
 
+  it('should prevent role escalation via profile update and enforce route role boundaries', async () => {
+    const escalation = await request(app)
+      .put('/api/auth/profile')
+      .set('Authorization', `Bearer ${farmerToken}`)
+      .send({ roles: ['admin', 'buyer'], activeRole: 'admin' });
+    expect(escalation.status).toBe(200);
+    expect(escalation.body.data.user.roles).toEqual(['farmer']);
+    expect(escalation.body.data.user.activeRole).toBe('farmer');
+
+    const farmerSellerOrders = await request(app)
+      .get('/api/products/orders/seller-orders')
+      .set('Authorization', `Bearer ${farmerToken}`);
+    expect(farmerSellerOrders.status).toBe(403);
+
+    const doctorDiagnosis = await request(app)
+      .get('/api/diagnosis/history')
+      .set('Authorization', `Bearer ${pendingDoctorToken}`);
+    expect(doctorDiagnosis.status).toBe(403);
+
+    const doctorOrder = await request(app)
+      .post('/api/products/order')
+      .set('Authorization', `Bearer ${pendingDoctorToken}`)
+      .send({ items: [] });
+    expect(doctorOrder.status).toBe(403);
+
+    const doctorAdminStats = await request(app)
+      .get('/api/admin/stats')
+      .set('Authorization', `Bearer ${pendingDoctorToken}`);
+    expect(doctorAdminStats.status).toBe(403);
+  });
+
   it('should list active devices and revoke every session', async () => {
     const sessions = await request(app)
       .get('/api/auth/sessions')

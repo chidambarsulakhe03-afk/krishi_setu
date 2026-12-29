@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SupportedLanguage, supportedLanguageOptions } from '@kisan-setu/shared';
 import {
   User,
@@ -21,8 +21,27 @@ import {
 export const ProfilePage: React.FC = () => {
   const { user, updateUser, language, setLanguage, switchRole, logout } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'orders' | 'diagnoses' | 'notifications' | 'security'>('profile');
+  const allowedTabs = user?.activeRole === 'farmer'
+    ? ['profile', 'orders', 'diagnoses', 'notifications', 'security']
+    : user?.activeRole === 'buyer'
+      ? ['profile', 'orders', 'notifications', 'security']
+      : ['profile', 'notifications', 'security'];
+  const tabParam = searchParams.get('tab');
+  const initialTab = (tabParam && allowedTabs.includes(tabParam) ? tabParam : 'profile') as 'profile' | 'orders' | 'diagnoses' | 'notifications' | 'security';
+  const [activeTab, setActiveTabState] = useState<'profile' | 'orders' | 'diagnoses' | 'notifications' | 'security'>(initialTab);
+  const setActiveTab = (tab: 'profile' | 'orders' | 'diagnoses' | 'notifications' | 'security') => {
+    setActiveTabState(tab);
+    setSearchParams(tab === 'profile' ? {} : { tab }, { replace: true });
+  };
+  useEffect(() => {
+    if (tabParam && allowedTabs.includes(tabParam) && tabParam !== activeTab) {
+      setActiveTabState(tabParam as any);
+    } else if (!allowedTabs.includes(activeTab)) {
+      setActiveTabState('profile');
+    }
+  }, [tabParam, user?.activeRole]);
 
   // Form states
   const [name, setName] = useState(user?.name || '');
@@ -147,14 +166,16 @@ export const ProfilePage: React.FC = () => {
       <div className="pb-4 border-b flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-forest-900 tracking-tight">
-            Profile & Farm Settings
+            {user?.activeRole === 'expert' ? 'Specialist Profile & Settings' : 'Profile & Farm Settings'}
           </h1>
           <p className="text-xs text-gray-500">
-            Manage your personal contact info, farm location, preferred language, and order logs.
+            {user?.activeRole === 'expert'
+              ? 'Manage your personal contact info, location, preferred language, and account security.'
+              : 'Manage your personal contact info, farm location, preferred language, and order logs.'}
           </p>
         </div>
 
-        {/* Multi-Role Switcher */}
+        {/* Multi-Role Switcher (backend-assigned roles only) */}
         {user && user.roles.length > 1 && (
           <div className="flex items-center gap-1.5 p-1 bg-gray-100 rounded-xl">
             <span className="text-[10px] font-bold text-gray-500 px-2 uppercase">Switch Mode:</span>
@@ -179,9 +200,13 @@ export const ProfilePage: React.FC = () => {
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b pb-2">
         {[
-          { id: 'profile', label: 'Farmer Profile & Language', icon: User },
-          { id: 'orders', label: 'My Input Orders', icon: ShoppingBag },
-          { id: 'diagnoses', label: 'Disease Diagnosis Logs', icon: Stethoscope },
+          { id: 'profile', label: user?.activeRole === 'farmer' ? 'Farmer Profile & Language' : 'Profile & Language', icon: User },
+          ...(user?.activeRole === 'farmer' || user?.activeRole === 'buyer' ? [
+            { id: 'orders', label: user?.activeRole === 'buyer' ? 'My Orders' : 'My Input Orders', icon: ShoppingBag },
+          ] : []),
+          ...(user?.activeRole === 'farmer' ? [
+            { id: 'diagnoses', label: 'Disease Diagnosis Logs', icon: Stethoscope },
+          ] : []),
           { id: 'notifications', label: 'Notifications', icon: Bell },
           { id: 'security', label: 'Security & Devices', icon: ShieldCheck },
         ].map((tab) => {
@@ -288,7 +313,9 @@ export const ProfilePage: React.FC = () => {
               </div>
 
               <div className="pt-2 border-t">
-                <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wide mb-2">Location & Farm</h4>
+                <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wide mb-2">
+                  {user?.activeRole === 'expert' ? 'Practice Location' : 'Location & Farm'}
+                </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div>
                     <label className="block text-[10px] text-gray-500 mb-0.5">District</label>
@@ -329,28 +356,30 @@ export const ProfilePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Total Farm Land (Acres)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={totalAcres}
-                    onChange={(e) => setTotalAcres(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-forest-800"
-                  />
+              {user?.activeRole === 'farmer' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-gray-700 mb-1">Total Farm Land (Acres)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={totalAcres}
+                      onChange={(e) => setTotalAcres(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-forest-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-gray-700 mb-1">Primary Crops Grown</label>
+                    <input
+                      type="text"
+                      value={primaryCrops}
+                      onChange={(e) => setPrimaryCrops(e.target.value)}
+                      placeholder="e.g. Tomato, Paddy, Cotton"
+                      className="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-forest-800"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Primary Crops Grown</label>
-                  <input
-                    type="text"
-                    value={primaryCrops}
-                    onChange={(e) => setPrimaryCrops(e.target.value)}
-                    placeholder="e.g. Tomato, Paddy, Cotton"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-forest-800"
-                  />
-                </div>
-              </div>
+              )}
 
               {/* Language Selection */}
               <div>

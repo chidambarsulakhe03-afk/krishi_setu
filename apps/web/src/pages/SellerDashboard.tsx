@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import {
@@ -16,8 +16,21 @@ import {
 
 export const SellerDashboard: React.FC = () => {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState<'orders' | 'bookings'>('orders');
+  const tabParam = searchParams.get('tab');
+  const [activeTab, setActiveTabState] = useState<'orders' | 'bookings'>(
+    tabParam === 'bookings' ? 'bookings' : 'orders'
+  );
+  const setActiveTab = (tab: 'orders' | 'bookings') => {
+    setActiveTabState(tab);
+    setSearchParams({ tab }, { replace: true });
+  };
+  useEffect(() => {
+    if (tabParam === 'orders' || tabParam === 'bookings') {
+      setActiveTabState(tabParam);
+    }
+  }, [tabParam]);
   const [orders, setOrders] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);

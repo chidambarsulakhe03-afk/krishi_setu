@@ -1,6 +1,6 @@
 import type { SupportedLanguage } from '@kisan-setu/shared';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 let accessToken: string | null = null;
 let refreshRequest: Promise<any> | null = null;
 
@@ -64,9 +64,10 @@ export const api = {
       if (!res.ok) return data;
       return data;
     } catch {
+      const apiTarget = API_BASE.startsWith('http') ? API_BASE : 'http://localhost:5000/api';
       return {
         success: false,
-        error: `Cannot reach the server. Make sure the API is running at ${API_BASE}.`
+        error: `Cannot reach the server. Make sure the API is running at ${apiTarget}.`
       };
     }
   },

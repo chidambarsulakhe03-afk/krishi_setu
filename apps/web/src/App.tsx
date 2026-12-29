@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -30,16 +30,53 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { RotateCcw } from 'lucide-react';
 import { UserRole } from '@kisan-setu/shared';
 
-const DashboardAccess: React.FC<{ role: UserRole; children: React.ReactNode }> = ({ role, children }) => {
+const roleHome: Record<UserRole, string> = {
+  farmer: '/dashboard',
+  buyer: '/crop-market',
+  seller: '/seller-dashboard',
+  expert: '/expert-dashboard',
+  admin: '/admin-dashboard',
+};
+
+const RoleRoute: React.FC<{
+  roles: UserRole[];
+  allowGuest?: boolean;
+  requireVerifiedExpert?: boolean;
+  children: React.ReactNode;
+}> = ({ roles, allowGuest = false, requireVerifiedExpert = false, children }) => {
   const { user, isLoading } = useAuth();
-  if (isLoading) return <div className="p-8 text-center">Loading account...</div>;
-  if (!user) return <Navigate to="/login" replace />;
-  if (role === 'expert' && !user.isVerified) return <Navigate to="/profile" replace />;
-  if (!user.roles.includes(role)) return <Navigate to="/profile" replace />;
+  if (isLoading) return <div className="p-8 text-center text-sm text-gray-500">Loading account...</div>;
+  if (!user) {
+    return allowGuest ? <>{children}</> : <Navigate to="/login" replace />;
+  }
+  const effectiveRole = user.activeRole;
+  const hasRole = user.roles.includes(effectiveRole) && roles.includes(effectiveRole);
+  if (!hasRole) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+        <div className="card p-8 space-y-3">
+          <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
+            Access Restricted
+          </span>
+          <h1 className="text-xl font-extrabold text-forest-900">Page Not Available for Your Role</h1>
+          <p className="text-xs text-gray-600">
+            Your current role ({effectiveRole.toUpperCase()}) does not have permission to access this page.
+          </p>
+          <Link to={roleHome[effectiveRole] || '/'} className="btn-primary text-xs py-2 px-4 inline-flex">
+            Go to My Dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
+  if (requireVerifiedExpert && effectiveRole === 'expert' && !user.isVerified) {
+    return <Navigate to="/profile" replace />;
+  }
   return <>{children}</>;
 };
 
 const AppShell: React.FC = () => {
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [showSplash, setShowSplash] = React.useState(
@@ -99,31 +136,31 @@ const AppShell: React.FC = () => {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
 
-          {/* Farmer & Core Workflows */}
-          <Route path="/dashboard" element={<DashboardAccess role="farmer"><FarmerDashboard /></DashboardAccess>} />
-          <Route path="/marketplace" element={<MarketplacePage />} />
-          <Route path="/crop-market" element={<CropMarketPage />} />
-          <Route path="/mandi-prices" element={<MandiPricesPage />} />
-          <Route path="/crop-market/new" element={<NewCropListingPage />} />
-          <Route path="/crop-market/:id" element={<CropListingDetailPage />} />
-          <Route path="/equipment" element={<EquipmentPage />} />
-          <Route path="/equipment/my-bookings" element={<MyBookingsPage />} />
-          <Route path="/experts" element={<ExpertsPage />} />
-          <Route path="/crop-doctor" element={<CropDoctorPage />} />
-          <Route path="/weather-planning" element={<WeatherPlanningPage />} />
-          <Route path="/schemes" element={<SchemesPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
+          {/* Role-Authorized Workflows */}
+          <Route path="/dashboard" element={<RoleRoute roles={['farmer']}><FarmerDashboard /></RoleRoute>} />
+          <Route path="/marketplace" element={<RoleRoute roles={['farmer', 'buyer', 'seller']} allowGuest><MarketplacePage /></RoleRoute>} />
+          <Route path="/crop-market" element={<RoleRoute roles={['farmer', 'buyer']} allowGuest><CropMarketPage /></RoleRoute>} />
+          <Route path="/mandi-prices" element={<RoleRoute roles={['farmer']} allowGuest><MandiPricesPage /></RoleRoute>} />
+          <Route path="/crop-market/new" element={<RoleRoute roles={['farmer']}><NewCropListingPage /></RoleRoute>} />
+          <Route path="/crop-market/:id" element={<RoleRoute roles={['farmer', 'buyer']} allowGuest><CropListingDetailPage /></RoleRoute>} />
+          <Route path="/equipment" element={<RoleRoute roles={['farmer', 'seller']} allowGuest><EquipmentPage /></RoleRoute>} />
+          <Route path="/equipment/my-bookings" element={<RoleRoute roles={['farmer']}><MyBookingsPage /></RoleRoute>} />
+          <Route path="/experts" element={<RoleRoute roles={['farmer']} allowGuest><ExpertsPage /></RoleRoute>} />
+          <Route path="/crop-doctor" element={<RoleRoute roles={['farmer']} allowGuest><CropDoctorPage /></RoleRoute>} />
+          <Route path="/weather-planning" element={<RoleRoute roles={['farmer']} allowGuest><WeatherPlanningPage /></RoleRoute>} />
+          <Route path="/schemes" element={<RoleRoute roles={['farmer']} allowGuest><SchemesPage /></RoleRoute>} />
+          <Route path="/profile" element={<RoleRoute roles={['farmer', 'buyer', 'seller', 'expert', 'admin']}><ProfilePage /></RoleRoute>} />
 
           {/* Role-Specific Dashboards */}
-          <Route path="/seller-dashboard" element={<DashboardAccess role="seller"><SellerDashboard /></DashboardAccess>} />
-          <Route path="/expert-dashboard" element={<DashboardAccess role="expert"><ExpertDashboard /></DashboardAccess>} />
-          <Route path="/admin-dashboard" element={<DashboardAccess role="admin"><AdminDashboard /></DashboardAccess>} />
+          <Route path="/seller-dashboard" element={<RoleRoute roles={['seller']}><SellerDashboard /></RoleRoute>} />
+          <Route path="/expert-dashboard" element={<RoleRoute roles={['expert']} requireVerifiedExpert><ExpertDashboard /></RoleRoute>} />
+          <Route path="/admin-dashboard" element={<RoleRoute roles={['admin']}><AdminDashboard /></RoleRoute>} />
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      {!isAuthPage && <><AIAssistantWidget /><Footer /></>}
+      {!isAuthPage && <>{user?.activeRole !== 'expert' && <AIAssistantWidget />}<Footer /></>}
     </div>
   );
 };
