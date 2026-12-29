@@ -2,8 +2,8 @@ import { Request, Response } from 'express';
 import { CropListing } from '../models/CropListing';
 import { Offer } from '../models/Offer';
 import { Notification } from '../models/Notification';
-import { User } from '../models/User';
 import { AuthRequest } from '../middlewares/auth';
+import { User } from '../models/User';
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -61,7 +61,7 @@ export const getCropListings = async (req: Request, res: Response): Promise<void
   }
 };
 
-export const getCropListingById = async (req: Request, res: Response): Promise<void> => {
+export const getCropListingById = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const listing = await CropListing.findById(req.params.id);
     if (!listing) {
@@ -69,8 +69,15 @@ export const getCropListingById = async (req: Request, res: Response): Promise<v
       return;
     }
 
-    // Also fetch associated offers if relevant
-    const offers = await Offer.find({ listingId: listing._id }).sort({ offeredPricePerQuintal: -1 });
+    // Expose incoming offers only to the listing owner; buyers can see their own offers.
+    const isAdmin = req.user?.roles.includes('admin') || req.user?.activeRole === 'admin';
+    const isOwner = listing.farmerId.toString() === req.user?._id.toString();
+    let offers: any[] = [];
+    if (isAdmin || isOwner) {
+      offers = await Offer.find({ listingId: listing._id }).sort({ offeredPricePerQuintal: -1 });
+    } else if (req.user?.roles.includes('buyer')) {
+      offers = await Offer.find({ listingId: listing._id, buyerId: req.user._id }).sort({ offeredPricePerQuintal: -1 });
+    }
 
     res.status(200).json({
       success: true,

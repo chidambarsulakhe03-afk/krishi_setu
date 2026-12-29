@@ -144,7 +144,40 @@ export const updateOfferStatus = async (req: AuthRequest, res: Response): Promis
 
 export const getOffersForListing = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const offers = await Offer.find({ listingId: req.params.listingId }).sort({ createdAt: -1 });
+    const listing = await CropListing.findById(req.params.listingId);
+    if (!listing) {
+      res.status(404).json({ success: false, error: 'Crop listing not found.' });
+      return;
+    }
+
+    const isAdmin = req.user?.roles.includes('admin') || req.user?.activeRole === 'admin';
+    const isOwner = listing.farmerId.toString() === req.user?._id.toString();
+    const query: Record<string, unknown> = { listingId: listing._id };
+    if (!isAdmin && !isOwner) {
+      if (!req.user?.roles.includes('buyer')) {
+        res.status(403).json({ success: false, error: 'Only the listing farmer or a buyer can view offers.' });
+        return;
+      }
+      query.buyerId = req.user._id;
+    }
+
+    const offers = await Offer.find(query).sort({ createdAt: -1 });
+    res.status(200).json({ success: true, data: { offers } });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+export const getMyOffers = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, error: 'Authentication required.' });
+      return;
+    }
+
+    const offers = await Offer.find({ buyerId: req.user._id })
+      .sort({ createdAt: -1 })
+      .populate('listingId', 'cropName variety location status expectedPricePerQuintal');
     res.status(200).json({ success: true, data: { offers } });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message });

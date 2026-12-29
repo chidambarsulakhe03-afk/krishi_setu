@@ -194,6 +194,13 @@ export const api = {
     return res.json();
   },
 
+  async getMyCropOffers() {
+    const res = await authenticatedFetch(`${API_BASE}/crop-listings/my-offers`, {
+      headers: getAuthHeaders()
+    });
+    return res.json();
+  },
+
   async createCropListing(data: any) {
     const res = await authenticatedFetch(`${API_BASE}/crop-listings`, {
       method: 'POST',

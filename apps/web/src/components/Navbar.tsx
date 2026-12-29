@@ -85,7 +85,8 @@ export const Navbar: React.FC = () => {
     buyer: [
       { name: 'Crop Market', path: '/crop-market', icon: TrendingUp },
       { name: 'Agricultural Marketplace', path: '/marketplace', icon: ShoppingBag },
-      { name: 'My Orders', path: '/profile?tab=orders', icon: PackageCheck }
+      { name: 'My Orders', path: '/profile?tab=orders', icon: PackageCheck },
+      { name: 'My Offers', path: '/profile?tab=offers', icon: TrendingUp }
     ],
     seller: [
       { name: 'Seller Dashboard', path: '/seller-dashboard', icon: LayoutDashboard },

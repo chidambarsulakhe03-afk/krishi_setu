@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { SupportedLanguage, supportedLanguageOptions } from '@kisan-setu/shared';
 import {
   User,
@@ -15,7 +15,8 @@ import {
   Save,
   PhoneCall,
   Eye,
-  EyeOff
+  EyeOff,
+  TrendingUp
 } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
@@ -26,12 +27,12 @@ export const ProfilePage: React.FC = () => {
   const allowedTabs = user?.activeRole === 'farmer'
     ? ['profile', 'orders', 'diagnoses', 'notifications', 'security']
     : user?.activeRole === 'buyer'
-      ? ['profile', 'orders', 'notifications', 'security']
+      ? ['profile', 'orders', 'offers', 'notifications', 'security']
       : ['profile', 'notifications', 'security'];
   const tabParam = searchParams.get('tab');
-  const initialTab = (tabParam && allowedTabs.includes(tabParam) ? tabParam : 'profile') as 'profile' | 'orders' | 'diagnoses' | 'notifications' | 'security';
-  const [activeTab, setActiveTabState] = useState<'profile' | 'orders' | 'diagnoses' | 'notifications' | 'security'>(initialTab);
-  const setActiveTab = (tab: 'profile' | 'orders' | 'diagnoses' | 'notifications' | 'security') => {
+  const initialTab = (tabParam && allowedTabs.includes(tabParam) ? tabParam : 'profile') as 'profile' | 'orders' | 'offers' | 'diagnoses' | 'notifications' | 'security';
+  const [activeTab, setActiveTabState] = useState<'profile' | 'orders' | 'offers' | 'diagnoses' | 'notifications' | 'security'>(initialTab);
+  const setActiveTab = (tab: 'profile' | 'orders' | 'offers' | 'diagnoses' | 'notifications' | 'security') => {
     setActiveTabState(tab);
     setSearchParams(tab === 'profile' ? {} : { tab }, { replace: true });
   };
@@ -60,6 +61,7 @@ export const ProfilePage: React.FC = () => {
 
   // Tab data states
   const [orders, setOrders] = useState<any[]>([]);
+  const [offers, setOffers] = useState<any[]>([]);
   const [diagnoses, setDiagnoses] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [sessions, setSessions] = useState<any[]>([]);
@@ -72,6 +74,12 @@ export const ProfilePage: React.FC = () => {
         if (res.success) setOrders(res.data.orders || []);
         setLoadingTabData(false);
       });
+    } else if (activeTab === 'offers') {
+      setLoadingTabData(true);
+      api.getMyCropOffers().then((res) => {
+        if (res.success) setOffers(res.data.offers || []);
+        setLoadingTabData(false);
+      }).catch(() => setLoadingTabData(false));
     } else if (activeTab === 'diagnoses') {
       setLoadingTabData(true);
       api.getDiagnosisHistory().then((res) => {
@@ -203,6 +211,9 @@ export const ProfilePage: React.FC = () => {
           { id: 'profile', label: user?.activeRole === 'farmer' ? 'Farmer Profile & Language' : 'Profile & Language', icon: User },
           ...(user?.activeRole === 'farmer' || user?.activeRole === 'buyer' ? [
             { id: 'orders', label: user?.activeRole === 'buyer' ? 'My Orders' : 'My Input Orders', icon: ShoppingBag },
+          ] : []),
+          ...(user?.activeRole === 'buyer' ? [
+            { id: 'offers', label: 'My Crop Offers', icon: TrendingUp },
           ] : []),
           ...(user?.activeRole === 'farmer' ? [
             { id: 'diagnoses', label: 'Disease Diagnosis Logs', icon: Stethoscope },
@@ -489,6 +500,51 @@ export const ProfilePage: React.FC = () => {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'offers' && (
+        <div className="card space-y-4">
+          <h3 className="font-bold text-sm text-gray-900">Your Crop Market Offers</h3>
+          {loadingTabData ? (
+            <div className="text-center py-8 text-xs text-gray-500">Loading offer records...</div>
+          ) : offers.length === 0 ? (
+            <div className="text-center py-8 text-xs text-gray-500">You have not submitted any crop offers yet.</div>
+          ) : (
+            <div className="space-y-3">
+              {offers.map((offer) => {
+                const listing = offer.listingId;
+                return (
+                  <div key={offer._id} className="p-4 rounded-xl border border-gray-100 bg-gray-50/50 space-y-2 text-xs">
+                    <div className="flex flex-wrap justify-between items-start gap-2">
+                      <div>
+                        <p className="font-bold text-gray-900">{offer.cropName}</p>
+                        <p className="text-gray-500">Submitted {new Date(offer.createdAt).toLocaleDateString()}</p>
+                      </div>
+                      <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${
+                        offer.status === 'accepted' ? 'bg-emerald-100 text-emerald-800' :
+                        offer.status === 'rejected' ? 'bg-rose-100 text-rose-800' :
+                        'bg-amber-100 text-amber-800'
+                      }`}>
+                        {offer.status.toUpperCase()}
+                      </span>
+                    </div>
+                    <p className="text-gray-700">
+                      ₹{offer.offeredPricePerQuintal?.toLocaleString('en-IN')} / quintal · {offer.quantityRequestedQuintals} quintals · Total ₹{offer.totalOfferAmount?.toLocaleString('en-IN')}
+                    </p>
+                    {offer.farmerResponseNote && <p className="text-gray-600">Farmer: {offer.farmerResponseNote}</p>}
+                    {listing?._id ? (
+                      <Link to={`/crop-market/${listing._id}`} className="inline-flex font-semibold text-forest-800 hover:underline">
+                        View crop listing
+                      </Link>
+                    ) : (
+                      <span className="text-gray-500">The crop listing is no longer available.</span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

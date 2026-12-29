@@ -9,20 +9,22 @@ import {
 import {
   createOffer,
   updateOfferStatus,
-  getOffersForListing
+  getOffersForListing,
+  getMyOffers
 } from '../controllers/offerController';
-import { authenticate, requireRole } from '../middlewares/auth';
+import { authenticate, optionalAuth, requireRole } from '../middlewares/auth';
 
 const router = Router();
 
 router.get('/', getCropListings);
-router.get('/:id', getCropListingById);
+router.get('/my-offers', authenticate, requireRole('buyer', 'admin'), getMyOffers);
+router.get('/:id', optionalAuth, getCropListingById);
 router.post('/', authenticate, requireRole('farmer', 'admin'), createCropListing);
 router.put('/:id', authenticate, requireRole('farmer', 'admin'), updateCropListing);
 router.delete('/:id', authenticate, requireRole('farmer', 'admin'), deleteCropListing);
 
 // Offers sub-routes
-router.get('/:listingId/offers', authenticate, getOffersForListing);
+router.get('/:listingId/offers', authenticate, requireRole('farmer', 'buyer', 'admin'), getOffersForListing);
 router.post('/:listingId/offers', authenticate, requireRole('buyer', 'farmer', 'admin'), createOffer);
 router.put('/offers/:id/status', authenticate, requireRole('farmer', 'admin'), updateOfferStatus);
 

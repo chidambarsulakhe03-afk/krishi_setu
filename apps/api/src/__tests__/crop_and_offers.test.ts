@@ -120,6 +120,29 @@ describe('Crop Marketplace & Buyer Offers Flow', () => {
     expect(res.body.data.offer).not.toHaveProperty('buyerPhone');
     offerId = res.body.data.offer._id;
 
+    const buyerOffers = await request(app)
+      .get('/api/crop-listings/my-offers')
+      .set('Authorization', `Bearer ${buyerToken}`);
+    expect(buyerOffers.status).toBe(200);
+    expect(buyerOffers.body.data.offers).toEqual(expect.arrayContaining([
+      expect.objectContaining({ _id: offerId, listingId: expect.objectContaining({ cropName: 'Salem Turmeric' }) })
+    ]));
+
+    const publicListing = await request(app).get(`/api/crop-listings/${listingId}`);
+    expect(publicListing.status).toBe(200);
+    expect(publicListing.body.data.offers).toEqual([]);
+
+    const buyerListing = await request(app)
+      .get(`/api/crop-listings/${listingId}`)
+      .set('Authorization', `Bearer ${buyerToken}`);
+    expect(buyerListing.body.data.offers).toHaveLength(1);
+    expect(buyerListing.body.data.offers[0]._id).toBe(offerId);
+
+    const farmerListing = await request(app)
+      .get(`/api/crop-listings/${listingId}`)
+      .set('Authorization', `Bearer ${farmerToken}`);
+    expect(farmerListing.body.data.offers).toHaveLength(1);
+
     const farmerNotifications = await request(app)
       .get('/api/notifications')
       .set('Authorization', `Bearer ${farmerToken}`);
