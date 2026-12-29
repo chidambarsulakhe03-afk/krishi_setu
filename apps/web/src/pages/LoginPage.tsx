@@ -30,7 +30,7 @@ export const LoginPage: React.FC = () => {
         } else if (res.data.user.activeRole === 'admin') {
           navigate('/admin-dashboard');
         } else if (res.data.user.activeRole === 'buyer') {
-          navigate('/crop-market');
+          navigate('/buyer-dashboard');
         } else {
           navigate('/dashboard');
         }

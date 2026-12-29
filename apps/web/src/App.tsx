@@ -10,6 +10,7 @@ import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { FarmerDashboard } from './pages/FarmerDashboard';
+import { BuyerDashboard } from './pages/BuyerDashboard';
 import { MarketplacePage } from './pages/MarketplacePage';
 import { CropMarketPage } from './pages/CropMarketPage';
 import { MandiPricesPage } from './pages/MandiPricesPage';
@@ -32,7 +33,7 @@ import { UserRole } from '@kisan-setu/shared';
 
 const roleHome: Record<UserRole, string> = {
   farmer: '/dashboard',
-  buyer: '/crop-market',
+  buyer: '/buyer-dashboard',
   seller: '/seller-dashboard',
   expert: '/expert-dashboard',
   admin: '/admin-dashboard',
@@ -138,6 +139,7 @@ const AppShell: React.FC = () => {
 
           {/* Role-Authorized Workflows */}
           <Route path="/dashboard" element={<RoleRoute roles={['farmer']}><FarmerDashboard /></RoleRoute>} />
+          <Route path="/buyer-dashboard" element={<RoleRoute roles={['buyer']}><BuyerDashboard /></RoleRoute>} />
           <Route path="/marketplace" element={<RoleRoute roles={['farmer', 'buyer', 'seller']} allowGuest><MarketplacePage /></RoleRoute>} />
           <Route path="/crop-market" element={<RoleRoute roles={['farmer', 'buyer']} allowGuest><CropMarketPage /></RoleRoute>} />
           <Route path="/mandi-prices" element={<RoleRoute roles={['farmer']} allowGuest><MandiPricesPage /></RoleRoute>} />

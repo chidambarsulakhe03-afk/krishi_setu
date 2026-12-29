@@ -115,7 +115,7 @@ export const RegisterPage: React.FC = () => {
         } else if (selectedRole === 'expert') {
           navigate('/expert-dashboard');
         } else if (selectedRole === 'buyer') {
-          navigate('/crop-market');
+          navigate('/buyer-dashboard');
         } else {
           navigate('/dashboard');
         }

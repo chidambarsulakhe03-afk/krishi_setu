@@ -164,6 +164,11 @@ describe('Crop Marketplace & Buyer Offers Flow', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
+
+    const buyerOffers = await request(app)
+      .get('/api/crop-listings/my-offers')
+      .set('Authorization', `Bearer ${farmerToken}`);
+    expect(buyerOffers.status).toBe(403);
   });
 
   it('should allow farmer to accept the buyer offer', async () => {
