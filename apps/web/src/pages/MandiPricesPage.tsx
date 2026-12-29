@@ -256,6 +256,10 @@ export const MandiPricesPage: React.FC = () => {
       }
     } catch (err) {
       console.error('Error fetching mandi prices:', err);
+      setPricesData([]);
+      setDataSourceNotice('Live mandi prices could not be loaded. Please try again later.');
+      setIsLiveStream(false);
+      setLastUpdated('');
     } finally {
       setLoadingPrices(false);
     }
@@ -283,6 +287,8 @@ export const MandiPricesPage: React.FC = () => {
       }
     } catch (err) {
       console.error('Error loading history:', err);
+      setHistoryData([]);
+      setHistoryStats({ avgModal: 0, highest: 0, lowest: 0, trendPct: 0 });
     } finally {
       setLoadingHistory(false);
     }
@@ -414,9 +420,9 @@ export const MandiPricesPage: React.FC = () => {
           </div>
           <div className="text-[11px] text-gray-500 flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>{isLiveStream ? 'Live APMC Stream' : 'Agmarknet Baseline Feed'}</span>
+            <span>{isLiveStream ? 'Live APMC Stream' : 'Live prices unavailable'}</span>
             <span className="text-gray-300">|</span>
-            <span>Arrivals: {lastUpdated || 'Today'}</span>
+            <span>Last updated: {lastUpdated || 'Unavailable'}</span>
           </div>
         </div>
 
@@ -537,7 +543,7 @@ export const MandiPricesPage: React.FC = () => {
             <Tag className="w-4 h-4 text-forest-700" />
           </div>
           <div className="text-2xl font-black text-forest-900">
-            ₹{activeMetrics.avg || historyStats.avgModal || '---'}
+            ₹{activeMetrics.avg || '---'}
           </div>
           <p className="text-[11px] text-gray-500">Average modal rate per quintal</p>
         </div>
@@ -549,7 +555,7 @@ export const MandiPricesPage: React.FC = () => {
             <ArrowUpRight className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-black text-emerald-700">
-            ₹{activeMetrics.max || historyStats.highest || '---'}
+            ₹{activeMetrics.max || '---'}
           </div>
           <p className="text-[11px] text-gray-500">Peak wholesale bid reported</p>
         </div>
@@ -561,7 +567,7 @@ export const MandiPricesPage: React.FC = () => {
             <ArrowDownRight className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-2xl font-black text-amber-700">
-            ₹{activeMetrics.min || historyStats.lowest || '---'}
+            ₹{activeMetrics.min || '---'}
           </div>
           <p className="text-[11px] text-gray-500">Base quality entry bid</p>
         </div>
@@ -570,7 +576,9 @@ export const MandiPricesPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs space-y-1">
           <div className="flex items-center justify-between text-xs text-gray-500 font-medium">
             <span>14-Day Momentum</span>
-            {historyStats.trendPct >= 0 ? (
+            {!historyData.length ? (
+              <Info className="w-4 h-4 text-gray-400" />
+            ) : historyStats.trendPct >= 0 ? (
               <TrendingUp className="w-4 h-4 text-emerald-600" />
             ) : (
               <TrendingDown className="w-4 h-4 text-rose-600" />
@@ -581,10 +589,14 @@ export const MandiPricesPage: React.FC = () => {
               historyStats.trendPct >= 0 ? 'text-emerald-700' : 'text-rose-700'
             }`}
           >
-            {historyStats.trendPct >= 0 ? `+${historyStats.trendPct}%` : `${historyStats.trendPct}%`}
+            {historyData.length
+              ? historyStats.trendPct >= 0 ? `+${historyStats.trendPct}%` : `${historyStats.trendPct}%`
+              : 'Unavailable'}
           </div>
           <p className="text-[11px] text-gray-500">
-            {historyStats.trendPct >= 0 ? 'Upward market movement' : 'Slight market correction'}
+            {historyData.length
+              ? historyStats.trendPct >= 0 ? 'Upward market movement' : 'Slight market correction'
+              : 'No verified price history available'}
           </p>
         </div>
       </div>
@@ -694,9 +706,13 @@ export const MandiPricesPage: React.FC = () => {
         ) : filteredRecords.length === 0 ? (
           <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center space-y-3">
             <Info className="w-10 h-10 text-gray-300 mx-auto" />
-            <h3 className="font-bold text-gray-700">No mandi records match your current filters</h3>
+            <h3 className="font-bold text-gray-700">
+              {isLiveStream ? 'No mandi records match your current filters' : 'Live mandi prices are unavailable'}
+            </h3>
             <p className="text-xs text-gray-500 max-w-md mx-auto">
-              Try clearing the APMC Mandi filter or selecting a broader commodity name like "Onion", "Tomato", or "Wheat".
+              {isLiveStream
+                ? 'Try clearing the APMC Mandi filter or selecting a broader commodity name like "Onion", "Tomato", or "Wheat".'
+                : 'The live market provider did not return current records. Please try again later.'}
             </p>
             <button
               onClick={() => {
@@ -778,7 +794,7 @@ export const MandiPricesPage: React.FC = () => {
                   <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
                     <span className="text-[11px] text-gray-500 flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Verified APMC Mandi</span>
+                      <span>Market provider record</span>
                     </span>
 
                     <Link

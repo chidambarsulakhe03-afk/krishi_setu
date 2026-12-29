@@ -574,7 +574,7 @@ export class MandiService {
 
     try {
       const json = await this.safeFetch(`${this.MANDI_API_BASE}/states`);
-      if (json && json.success && Array.isArray(json.data) && json.data.length > 0) {
+      if (json && json.success && Array.isArray(json.data)) {
         this.cache.set(cacheKey, { data: json.data, expiresAt: now + this.CACHE_TTL_MS });
         return json.data;
       }
@@ -606,7 +606,7 @@ export class MandiService {
       const url = `${this.MANDI_API_BASE}/commodities${qs ? `?${qs}` : ''}`;
       const json = await this.safeFetch(url);
 
-      if (json && json.success && Array.isArray(json.data) && json.data.length > 0) {
+      if (json && json.success && Array.isArray(json.data)) {
         this.cache.set(cacheKey, { data: json.data, expiresAt: now + this.CACHE_TTL_MS });
         return json.data;
       }
@@ -685,7 +685,7 @@ export class MandiService {
       const url = `${this.MANDI_API_BASE}/prices${qs ? `?${qs}` : ''}`;
       const json = await this.safeFetch(url);
 
-      if (json && json.success && Array.isArray(json.data) && json.data.length > 0) {
+      if (json && json.success && Array.isArray(json.data)) {
         const records: MandiRecord[] = json.data.map((r: any) => ({
           state: r.state || filters.state || 'India',
           district: r.district || 'All',
@@ -693,7 +693,7 @@ export class MandiService {
           commodity: r.commodity || filters.commodity || 'Agricultural Commodity',
           variety: r.variety || 'Standard',
           grade: r.grade || 'FAQ',
-          arrival_date: r.arrival_date || new Date().toISOString().split('T')[0],
+          arrival_date: r.arrival_date || r.date || '',
           min_price: Number(r.min_price) || 0,
           max_price: Number(r.max_price) || 0,
           modal_price: Number(r.modal_price) || 0,
@@ -705,7 +705,7 @@ export class MandiService {
           totalRecords: records.length,
           source: 'Live Mandi Price API (Daily Agmarknet APMC Feed)',
           isLive: true,
-          lastUpdated: records[0]?.arrival_date || new Date().toISOString().split('T')[0],
+          lastUpdated: records[0]?.arrival_date || '',
           notice: 'Live daily mandi prices streamed from Indian APMC wholesale yards.',
           records
         };
@@ -717,40 +717,14 @@ export class MandiService {
       // API call failed or rate limited -> proceed to robust baseline
     }
 
-    // Fallback: Filter comprehensive baseline data
-    let filteredRecords = [...COMPREHENSIVE_AGMARKNET_BASELINE];
-
-    if (filters.state) {
-      const q = filters.state.toLowerCase();
-      filteredRecords = filteredRecords.filter((r) => r.state.toLowerCase().includes(q));
-    }
-    if (filters.district) {
-      const q = filters.district.toLowerCase();
-      filteredRecords = filteredRecords.filter((r) => r.district.toLowerCase().includes(q));
-    }
-    if (filters.commodity) {
-      const q = filters.commodity.toLowerCase();
-      filteredRecords = filteredRecords.filter((r) => r.commodity.toLowerCase().includes(q));
-    }
-    if (filters.market) {
-      const q = filters.market.toLowerCase();
-      filteredRecords = filteredRecords.filter((r) => r.market.toLowerCase().includes(q));
-    }
-    if (filters.variety) {
-      const q = filters.variety.toLowerCase();
-      filteredRecords = filteredRecords.filter((r) => r.variety.toLowerCase().includes(q));
-    }
-
-    const todayStr = new Date().toISOString().split('T')[0];
-
     const result: MandiApiResponse = {
       success: true,
-      totalRecords: filteredRecords.length,
-      source: 'Government of India - Agmarknet Open Data (Verified APMC Baseline)',
+      totalRecords: 0,
+      source: 'Live mandi provider unavailable',
       isLive: false,
-      lastUpdated: todayStr,
-      notice: 'Verified official Agmarknet wholesale APMC mandi benchmark prices.',
-      records: filteredRecords
+      lastUpdated: '',
+      notice: 'Live mandi prices are currently unavailable. No sample prices are shown.',
+      records: []
     };
 
     this.cache.set(cacheKey, { data: result, expiresAt: now + this.CACHE_TTL_MS });
@@ -790,7 +764,7 @@ export class MandiService {
       const url = `${this.MANDI_API_BASE}/prices/history?${q.toString()}`;
       const json = await this.safeFetch(url);
 
-      if (json && json.success && Array.isArray(json.data) && json.data.length > 0) {
+      if (json && json.success && Array.isArray(json.data)) {
         const history: MandiHistoryPoint[] = json.data.map((item: any) => ({
           date: item.arrival_date || item.date,
           state: item.state || params.state,
@@ -803,8 +777,8 @@ export class MandiService {
 
         const modalPrices = history.map((h) => h.modal_price).filter((p) => p > 0);
         const avg = modalPrices.length > 0 ? Math.round(modalPrices.reduce((a, b) => a + b, 0) / modalPrices.length) : 0;
-        const highest = Math.max(...history.map((h) => h.max_price));
-        const lowest = Math.min(...history.map((h) => h.min_price));
+        const highest = history.length ? Math.max(...history.map((h) => h.max_price)) : 0;
+        const lowest = history.length ? Math.min(...history.map((h) => h.min_price)) : 0;
         const firstPrice = history[0]?.modal_price || avg;
         const lastPrice = history[history.length - 1]?.modal_price || avg;
         const trend = firstPrice > 0 ? Number((((lastPrice - firstPrice) / firstPrice) * 100).toFixed(1)) : 0;
@@ -825,66 +799,19 @@ export class MandiService {
         return resData;
       }
     } catch {
-      // Fallback to synthesized historical trend
+      // Historical data is unavailable; never synthesize a market trend.
     }
-
-    // Synthesize realistic 14-day history based on baseline commodity modal price
-    const baseline = COMPREHENSIVE_AGMARKNET_BASELINE.find(
-      (r) =>
-        r.commodity.toLowerCase() === params.commodity.toLowerCase() &&
-        (params.state ? r.state.toLowerCase() === params.state.toLowerCase() : true)
-    ) || COMPREHENSIVE_AGMARKNET_BASELINE.find(
-      (r) => r.commodity.toLowerCase().includes(params.commodity.toLowerCase())
-    ) || {
-      modal_price: 2400,
-      min_price: 2100,
-      max_price: 2700,
-      state: params.state || 'Maharashtra',
-      commodity: params.commodity
-    };
-
-    const daysCount = 14;
-    const history: MandiHistoryPoint[] = [];
-    const baseModal = baseline.modal_price;
-
-    for (let i = daysCount - 1; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split('T')[0];
-
-      // Small realistic daily fluctuation (+/- 4%)
-      const factor = 1 + Math.sin(i * 0.9) * 0.04 + (Math.random() * 0.02 - 0.01);
-      const dayModal = Math.round(baseModal * factor);
-      const dayMin = Math.round(dayModal * 0.88);
-      const dayMax = Math.round(dayModal * 1.12);
-
-      history.push({
-        date: dateStr,
-        state: params.state || baseline.state,
-        market: params.market,
-        commodity: params.commodity,
-        modal_price: dayModal,
-        min_price: dayMin,
-        max_price: dayMax
-      });
-    }
-
-    const modalPrices = history.map((h) => h.modal_price);
-    const avg = Math.round(modalPrices.reduce((a, b) => a + b, 0) / modalPrices.length);
-    const highest = Math.max(...history.map((h) => h.max_price));
-    const lowest = Math.min(...history.map((h) => h.min_price));
-    const trend = Number((((history[history.length - 1].modal_price - history[0].modal_price) / history[0].modal_price) * 100).toFixed(1));
 
     const result = {
       success: true,
       state: params.state,
       commodity: params.commodity,
       market: params.market,
-      history,
-      averageModalPrice: avg,
-      highestPrice: highest,
-      lowestPrice: lowest,
-      priceTrendPercentage: trend
+      history: [],
+      averageModalPrice: 0,
+      highestPrice: 0,
+      lowestPrice: 0,
+      priceTrendPercentage: 0
     };
 
     this.cache.set(cacheKey, { data: result, expiresAt: now + this.CACHE_TTL_MS });

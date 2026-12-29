@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { createApp } from '../app';
 import { connectDB, disconnectDB } from '../config/db';
+import { MandiService } from '../services/mandiService';
 
 const app = createApp();
 
@@ -26,7 +27,26 @@ describe('Mandi Wholesale Rates & AI Farming Assistant APIs', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(Array.isArray(res.body.data.records)).toBe(true);
-    expect(res.body.data.records.length).toBeGreaterThan(0);
+  });
+
+  it('should not substitute sample prices or trends when the live provider is unavailable', async () => {
+    const cache = (MandiService as any).cache as Map<string, unknown>;
+    const safeFetch = jest.spyOn(MandiService as any, 'safeFetch').mockResolvedValue(null);
+    cache.clear();
+    try {
+      const prices = await MandiService.getPrices({ state: 'Unavailable Test State' });
+      const history = await MandiService.getPriceHistory({ state: 'Unavailable Test State', commodity: 'Test Crop' });
+
+      expect(prices.isLive).toBe(false);
+      expect(prices.records).toEqual([]);
+      expect(prices.notice).toMatch(/no sample prices/i);
+      expect(history.history).toEqual([]);
+      expect(history.averageModalPrice).toBe(0);
+      expect(history.priceTrendPercentage).toBe(0);
+    } finally {
+      cache.clear();
+      safeFetch.mockRestore();
+    }
   });
 
   it('should filter mandi prices by state', async () => {

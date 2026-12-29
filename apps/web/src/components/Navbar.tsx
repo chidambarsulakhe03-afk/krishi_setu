@@ -22,7 +22,6 @@ import {
   LayoutDashboard,
   BarChart3,
   PackageCheck,
-  Truck,
   ShieldCheck
 } from 'lucide-react';
 
@@ -71,50 +70,44 @@ export const Navbar: React.FC = () => {
     }
   };
 
-  const navLinks = [
-    { name: t.nav.dashboard, path: '/dashboard', icon: LayoutDashboard, requiresAuth: true },
-    { name: t.nav.cropMarket, path: '/crop-market', icon: TrendingUp },
-    { name: (t.nav as any).mandiPrices || 'Mandi Rates', path: '/mandi-prices', icon: BarChart3 },
-    { name: t.nav.marketplace, path: '/marketplace', icon: ShoppingBag },
-    { name: t.nav.equipment, path: '/equipment', icon: Tractor },
-    { name: t.nav.experts, path: '/experts', icon: UserCheck },
-    { name: t.nav.cropDoctor, path: '/crop-doctor', icon: Stethoscope },
-    { name: t.nav.weather, path: '/weather-planning', icon: CloudSun },
-    { name: t.nav.schemes, path: '/schemes', icon: Landmark }
-  ];
-
-  const getRoleNavLinks = () => {
-    const role = user?.activeRole;
-    if (!role) return navLinks;
-    if (role === 'farmer') return navLinks;
-    if (role === 'buyer') {
-      return [
-        { name: 'Browse Crop Market', path: '/crop-market', icon: TrendingUp },
-        { name: 'Agricultural Marketplace', path: '/marketplace', icon: ShoppingBag },
-        { name: 'My Orders', path: '/profile?tab=orders', icon: PackageCheck, requiresAuth: true }
-      ];
-    }
-    if (role === 'seller') {
-      return [
-        { name: 'Seller Dashboard', path: '/seller-dashboard', icon: LayoutDashboard, requiresAuth: true },
-        { name: 'Agricultural Marketplace', path: '/marketplace', icon: ShoppingBag },
-        { name: 'Orders Received', path: '/seller-dashboard?tab=orders', icon: Truck, requiresAuth: true }
-      ];
-    }
-    if (role === 'expert') {
-      return [
-        { name: 'Doctor Dashboard', path: '/expert-dashboard', icon: UserCheck, requiresAuth: true }
-      ];
-    }
-    if (role === 'admin') {
-      return [
-        { name: t.nav.adminDashboard, path: '/admin-dashboard', icon: ShieldCheck, requiresAuth: true }
-      ];
-    }
-    return navLinks;
+  const roleNavLinks = {
+    farmer: [
+      { name: t.nav.dashboard, path: '/dashboard', icon: LayoutDashboard },
+      { name: t.nav.cropMarket, path: '/crop-market', icon: TrendingUp },
+      { name: (t.nav as any).mandiPrices || 'Mandi Rates', path: '/mandi-prices', icon: BarChart3 },
+      { name: t.nav.marketplace, path: '/marketplace', icon: ShoppingBag },
+      { name: t.nav.equipment, path: '/equipment', icon: Tractor },
+      { name: t.nav.experts, path: '/experts', icon: UserCheck },
+      { name: t.nav.cropDoctor, path: '/crop-doctor', icon: Stethoscope },
+      { name: t.nav.weather, path: '/weather-planning', icon: CloudSun },
+      { name: t.nav.schemes, path: '/schemes', icon: Landmark }
+    ],
+    buyer: [
+      { name: 'Crop Market', path: '/crop-market', icon: TrendingUp },
+      { name: 'Agricultural Marketplace', path: '/marketplace', icon: ShoppingBag },
+      { name: 'My Orders', path: '/profile?tab=orders', icon: PackageCheck }
+    ],
+    seller: [
+      { name: 'Seller Dashboard', path: '/seller-dashboard', icon: LayoutDashboard },
+      { name: 'Agricultural Marketplace', path: '/marketplace', icon: ShoppingBag },
+      { name: 'Equipment Listings', path: '/equipment', icon: Tractor },
+      { name: 'Orders Received', path: '/seller-dashboard?tab=orders', icon: PackageCheck }
+    ],
+    expert: [
+      { name: 'Doctor Dashboard', path: '/expert-dashboard', icon: UserCheck }
+    ],
+    admin: [
+      { name: t.nav.adminDashboard, path: '/admin-dashboard', icon: ShieldCheck }
+    ]
   };
 
-  const visibleNavLinks = getRoleNavLinks();
+  const visibleNavLinks = user
+    ? roleNavLinks[user.activeRole]
+    : [
+        { name: t.nav.cropMarket, path: '/crop-market', icon: TrendingUp },
+        { name: t.nav.marketplace, path: '/marketplace', icon: ShoppingBag },
+        { name: (t.nav as any).mandiPrices || 'Mandi Rates', path: '/mandi-prices', icon: BarChart3 }
+      ];
   const compactDesktopNav = visibleNavLinks.length <= 4;
 
   return (
@@ -175,7 +168,6 @@ export const Navbar: React.FC = () => {
           {/* Desktop Links */}
           <nav className={compactDesktopNav ? 'hidden md:flex items-center space-x-1' : 'hidden 2xl:flex items-center space-x-1'}>
             {visibleNavLinks.map((item) => {
-              if (item.requiresAuth && !user) return null;
               const Icon = item.icon;
               const isActive = item.path.includes('?')
                 ? `${location.pathname}${location.search}` === item.path
@@ -202,32 +194,6 @@ export const Navbar: React.FC = () => {
             <ThemeToggle />
             {user ? (
               <>
-                {/* Specific Role Dashboards (only shown as quick switcher when in another role) */}
-                {user.roles.includes('seller') && user.activeRole !== 'seller' && (
-                  <Link
-                    to="/seller-dashboard"
-                    className="hidden md:inline-flex text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
-                  >
-                    {t.nav.sellerDashboard}
-                  </Link>
-                )}
-                {user.roles.includes('expert') && user.activeRole !== 'expert' && (
-                  <Link
-                    to="/expert-dashboard"
-                    className="hidden md:inline-flex text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100"
-                  >
-                    {t.nav.expertDashboard}
-                  </Link>
-                )}
-                {user.roles.includes('admin') && user.activeRole !== 'admin' && (
-                  <Link
-                    to="/admin-dashboard"
-                    className="hidden md:inline-flex text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100"
-                  >
-                    {t.nav.adminDashboard}
-                  </Link>
-                )}
-
                 {/* Notifications Dropdown */}
                 <div className="relative">
                   <button
@@ -336,7 +302,6 @@ export const Navbar: React.FC = () => {
       {mobileMenuOpen && (
         <div className={compactDesktopNav ? 'md:hidden border-t border-gray-100 bg-white px-4 pt-3 pb-6 space-y-1' : '2xl:hidden border-t border-gray-100 bg-white px-4 pt-3 pb-6 space-y-1'}>
           {visibleNavLinks.map((item) => {
-            if (item.requiresAuth && !user) return null;
             const Icon = item.icon;
             const isActive = item.path.includes('?')
               ? `${location.pathname}${location.search}` === item.path
@@ -366,36 +331,6 @@ export const Navbar: React.FC = () => {
                 <User className="w-5 h-5 text-gray-400" />
                 {t.nav.profile}
               </Link>
-              {user.roles.includes('seller') && user.activeRole !== 'seller' && (
-                <Link
-                  to="/seller-dashboard"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-emerald-800 hover:bg-emerald-50"
-                >
-                  <ShoppingBag className="w-5 h-5 text-emerald-600" />
-                  {t.nav.sellerDashboard}
-                </Link>
-              )}
-              {user.roles.includes('expert') && user.activeRole !== 'expert' && (
-                <Link
-                  to="/expert-dashboard"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-blue-800 hover:bg-blue-50"
-                >
-                  <UserCheck className="w-5 h-5 text-blue-600" />
-                  {t.nav.expertDashboard}
-                </Link>
-              )}
-              {user.roles.includes('admin') && user.activeRole !== 'admin' && (
-                <Link
-                  to="/admin-dashboard"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-purple-800 hover:bg-purple-50"
-                >
-                  <LayoutDashboard className="w-5 h-5 text-purple-600" />
-                  {t.nav.adminDashboard}
-                </Link>
-              )}
             </div>
           )}
         </div>
