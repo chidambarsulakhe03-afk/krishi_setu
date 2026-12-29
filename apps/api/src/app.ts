@@ -43,10 +43,19 @@ export const createApp = (): Application => {
       return false;
     }
   };
-  app.use(cors({
-    origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin) || isDevLocalOrigin(origin)),
-    credentials: true
-  }));
+  app.use((req, res, next) => {
+    const origin = req.get('origin');
+    let sameOrigin = false;
+    if (origin) {
+      try {
+        sameOrigin = new URL(origin).host === req.get('host');
+      } catch {
+        sameOrigin = false;
+      }
+    }
+    const allowedOrigin = origin && (allowedOrigins.includes(origin) || sameOrigin || isDevLocalOrigin(origin)) ? origin : false;
+    cors({ origin: allowedOrigin, credentials: true })(req, res, next);
+  });
   app.use(express.json({ limit: '15mb' }));
   app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
