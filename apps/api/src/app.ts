@@ -17,6 +17,7 @@ import notificationRoutes from './routes/notificationRoutes';
 import adminRoutes from './routes/adminRoutes';
 import aiRoutes from './routes/aiRoutes';
 import mandiRoutes from './routes/mandiRoutes';
+import farmManagementRoutes from './routes/farmManagementRoutes';
 import { errorHandler } from './middlewares/errorHandler';
 
 export const createApp = (): Application => {
@@ -81,6 +82,7 @@ export const createApp = (): Application => {
   app.use('/api/admin', adminRoutes);
   app.use('/api/ai', aiRoutes);
   app.use('/api/mandi-prices', mandiRoutes);
+  app.use('/api/farm-management', farmManagementRoutes);
 
 
   // 404 handler for undefined API routes

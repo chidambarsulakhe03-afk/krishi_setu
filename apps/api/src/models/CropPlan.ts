@@ -7,6 +7,19 @@ export interface ICropPlanDocument extends Document {
   fieldSizeAcres: number;
   sowingDate: string;
   expectedHarvestDate: string;
+  estimatedYieldQuintals?: number;
+  expectedPricePerQuintal?: number;
+  expenses: Array<{
+    category: 'seeds' | 'fertilizer' | 'labour' | 'machinery' | 'irrigation' | 'other';
+    description: string;
+    amount: number;
+    date: string;
+  }>;
+  activities: Array<{
+    title: string;
+    notes?: string;
+    date: string;
+  }>;
   reminders: Array<{
     title: string;
     description: string;
@@ -27,6 +40,23 @@ const CropPlanSchema = new Schema<ICropPlanDocument>(
     fieldSizeAcres: { type: Number, required: true },
     sowingDate: { type: String, required: true },
     expectedHarvestDate: { type: String, required: true },
+    estimatedYieldQuintals: { type: Number, min: 0 },
+    expectedPricePerQuintal: { type: Number, min: 0 },
+    expenses: [
+      {
+        category: { type: String, enum: ['seeds', 'fertilizer', 'labour', 'machinery', 'irrigation', 'other'], default: 'other' },
+        description: { type: String, required: true, trim: true },
+        amount: { type: Number, required: true, min: 0 },
+        date: { type: String, required: true }
+      }
+    ],
+    activities: [
+      {
+        title: { type: String, required: true, trim: true },
+        notes: { type: String, trim: true },
+        date: { type: String, required: true }
+      }
+    ],
     reminders: [
       {
         title: { type: String, required: true },

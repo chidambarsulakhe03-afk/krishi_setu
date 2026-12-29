@@ -80,7 +80,8 @@ export const Navbar: React.FC = () => {
       { name: t.nav.experts, path: '/experts', icon: UserCheck },
       { name: t.nav.cropDoctor, path: '/crop-doctor', icon: Stethoscope },
       { name: t.nav.weather, path: '/weather-planning', icon: CloudSun },
-      { name: t.nav.schemes, path: '/schemes', icon: Landmark }
+      { name: t.nav.schemes, path: '/schemes', icon: Landmark },
+      { name: 'Farm Management', path: '/farm-management', icon: Sprout }
     ],
     buyer: [
       { name: 'Buyer Dashboard', path: '/buyer-dashboard', icon: LayoutDashboard },

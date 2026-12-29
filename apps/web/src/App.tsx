@@ -11,6 +11,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { FarmerDashboard } from './pages/FarmerDashboard';
 import { BuyerDashboard } from './pages/BuyerDashboard';
+import { FarmManagementPage } from './pages/FarmManagementPage';
 import { MarketplacePage } from './pages/MarketplacePage';
 import { CropMarketPage } from './pages/CropMarketPage';
 import { MandiPricesPage } from './pages/MandiPricesPage';
@@ -139,6 +140,7 @@ const AppShell: React.FC = () => {
 
           {/* Role-Authorized Workflows */}
           <Route path="/dashboard" element={<RoleRoute roles={['farmer']}><FarmerDashboard /></RoleRoute>} />
+          <Route path="/farm-management" element={<RoleRoute roles={['farmer']}><FarmManagementPage /></RoleRoute>} />
           <Route path="/buyer-dashboard" element={<RoleRoute roles={['buyer']}><BuyerDashboard /></RoleRoute>} />
           <Route path="/marketplace" element={<RoleRoute roles={['farmer', 'buyer', 'seller']} allowGuest><MarketplacePage /></RoleRoute>} />
           <Route path="/crop-market" element={<RoleRoute roles={['farmer', 'buyer']} allowGuest><CropMarketPage /></RoleRoute>} />

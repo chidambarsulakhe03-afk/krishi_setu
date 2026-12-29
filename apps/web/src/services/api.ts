@@ -201,6 +201,32 @@ export const api = {
     return res.json();
   },
 
+  async getMyCropPlans() {
+    const res = await authenticatedFetch(`${API_BASE}/farm-management/plans`, { headers: getAuthHeaders() });
+    return res.json();
+  },
+
+  async createCropPlan(data: any) {
+    const res = await authenticatedFetch(`${API_BASE}/farm-management/plans`, {
+      method: 'POST', headers: getAuthHeaders(), body: JSON.stringify(data)
+    });
+    return res.json();
+  },
+
+  async addCropPlanExpense(planId: string, data: any) {
+    const res = await authenticatedFetch(`${API_BASE}/farm-management/plans/${planId}/expenses`, {
+      method: 'POST', headers: getAuthHeaders(), body: JSON.stringify(data)
+    });
+    return res.json();
+  },
+
+  async addCropPlanActivity(planId: string, data: any) {
+    const res = await authenticatedFetch(`${API_BASE}/farm-management/plans/${planId}/activities`, {
+      method: 'POST', headers: getAuthHeaders(), body: JSON.stringify(data)
+    });
+    return res.json();
+  },
+
   async createCropListing(data: any) {
     const res = await authenticatedFetch(`${API_BASE}/crop-listings`, {
       method: 'POST',
