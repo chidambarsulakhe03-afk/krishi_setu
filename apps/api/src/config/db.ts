@@ -19,12 +19,12 @@ export const connectDB = async (): Promise<string> => {
   }
 
   const isVercelRuntime = process.env.VERCEL === '1';
-  if (isVercelRuntime && (ENV.USE_LOCAL_DB || ENV.USE_IN_MEMORY_DB || !ENV.MONGODB_URI || ENV.NODE_ENV === 'test')) {
+  if (isVercelRuntime && !ENV.MONGODB_URI) {
     throw new Error('Vercel requires MONGODB_URI for persistent database access; local and in-memory MongoDB modes are not supported.');
   }
 
-  const usePersistentLocalDB = ENV.USE_LOCAL_DB && !['production', 'test'].includes(ENV.NODE_ENV);
-  const useInMemoryDB = ENV.NODE_ENV === 'test' || ENV.USE_IN_MEMORY_DB || (!ENV.MONGODB_URI && !usePersistentLocalDB);
+  const usePersistentLocalDB = !isVercelRuntime && ENV.USE_LOCAL_DB && !['production', 'test'].includes(ENV.NODE_ENV);
+  const useInMemoryDB = !isVercelRuntime && (ENV.NODE_ENV === 'test' || ENV.USE_IN_MEMORY_DB || (!ENV.MONGODB_URI && !usePersistentLocalDB));
 
   try {
     let mongoUri = usePersistentLocalDB || useInMemoryDB ? '' : ENV.MONGODB_URI;
