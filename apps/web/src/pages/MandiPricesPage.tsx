@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { mandiLocationTranslations, mandiTranslations, SupportedLanguage } from '@kisan-setu/shared';
 import {
   TrendingUp,
   TrendingDown,
@@ -56,11 +57,33 @@ const QUICK_COMMODITIES = [
   { name: 'Mustard', icon: '🌿' }
 ];
 
+const LOCAL_COMMODITY_NAMES: Record<string, Partial<Record<SupportedLanguage, string>>> = {
+  Onion: { kn: 'ಈರುಳ್ಳಿ', hi: 'प्याज़', mr: 'कांदा' },
+  Tomato: { kn: 'ಟೊಮೇಟೊ', hi: 'टमाटर', mr: 'टोमॅटो' },
+  Wheat: { kn: 'ಗೋಧಿ', hi: 'गेहूँ', mr: 'गहू' },
+  'Paddy (Dhan)': { kn: 'ಭತ್ತ', hi: 'धान', mr: 'भात' },
+  Potato: { kn: 'ಆಲೂಗಡ್ಡೆ', hi: 'आलू', mr: 'बटाटा' },
+  Soybean: { kn: 'ಸೋಯಾಬೀನ್', hi: 'सोयाबीन', mr: 'सोयाबीन' },
+  Cotton: { kn: 'ಹತ್ತಿ', hi: 'कपास', mr: 'कापूस' },
+  Garlic: { kn: 'ಬೆಳ್ಳುಳ್ಳಿ', hi: 'लहसुन', mr: 'लसूण' },
+  Mustard: { kn: 'ಸಾಸಿವೆ', hi: 'सरसों', mr: 'मोहरी' }
+};
+
+const localizeCommodity = (name: string, language: SupportedLanguage) =>
+  LOCAL_COMMODITY_NAMES[name]?.[language] || name;
+
+const normalizeCommodityInput = (value: string, language: SupportedLanguage) => {
+  const match = Object.entries(LOCAL_COMMODITY_NAMES).find(([, labels]) => labels[language] === value);
+  return match?.[0] || value;
+};
+
 const normalizeLocationName = (value: string) =>
   value.toLowerCase().replace(/\b(state|district)\b/g, '').replace(/\s+/g, ' ').trim();
 
 export const MandiPricesPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, language } = useAuth();
+  const mt = mandiTranslations[language];
+  const ml = mandiLocationTranslations[language];
   const isBuyer = user?.activeRole === 'buyer';
 
   // Filters State
@@ -123,7 +146,7 @@ export const MandiPricesPage: React.FC = () => {
       if (!res.success || !Array.isArray(res.data)) {
         setMarketsList([]);
         if (locationDistrict) {
-          setLocationError('Your location was found, but markets for this state could not be loaded.');
+          setLocationError(ml.marketsUnavailable);
         }
         return;
       }
@@ -137,8 +160,8 @@ export const MandiPricesPage: React.FC = () => {
         setSelectedMarket(localMarket?.market || '');
         setLocationNotice(
           localMarket
-            ? `Market for your district selected: ${localMarket.market}.`
-            : `No listed market found for ${locationDistrict}; showing all markets in ${selectedState}.`
+            ? ml.marketSelected.replace('{district}', locationDistrict)
+            : ml.noLocalMarket.replace('{district}', locationDistrict).replace('{state}', selectedState)
         );
       }
     }).catch((error) => {
@@ -146,23 +169,23 @@ export const MandiPricesPage: React.FC = () => {
       console.error('Failed to load mandi markets:', error);
       setMarketsList([]);
       if (locationDistrict) {
-        setLocationError('Your location was found, but markets for this state could not be loaded.');
+        setLocationError(ml.marketsUnavailable);
       }
     });
     return () => {
       active = false;
     };
-  }, [selectedState, locationDistrict, locationRefresh]);
+  }, [selectedState, locationDistrict, locationRefresh, language]);
 
   const handleUseMyLocation = () => {
     setLocationError('');
     setLocationNotice('');
     if (!window.isSecureContext) {
-      setLocationError('Location access requires HTTPS or localhost.');
+      setLocationError(ml.secure);
       return;
     }
     if (!navigator.geolocation) {
-      setLocationError('Location is not available in this browser.');
+      setLocationError(ml.unavailable);
       return;
     }
 
@@ -175,7 +198,7 @@ export const MandiPricesPage: React.FC = () => {
           states = Array.isArray(response.data) ? response.data : [];
         }
         if (!states.length) {
-          throw new Error('Supported market states could not be loaded. Please try again.');
+          throw new Error(ml.statesUnavailable);
         }
 
         const params = new URLSearchParams({
@@ -187,7 +210,7 @@ export const MandiPricesPage: React.FC = () => {
         });
         const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`);
         if (!response.ok) {
-          throw new Error('Could not look up your location. Please try again.');
+          throw new Error(ml.lookupFailed);
         }
 
         const result: { address?: Record<string, string> } = await response.json();
@@ -199,8 +222,8 @@ export const MandiPricesPage: React.FC = () => {
         if (!supportedState) {
           throw new Error(
             stateName
-              ? `Mandi prices are not available for ${stateName}. Choose a supported state manually.`
-              : 'Could not identify a supported state from your location. Choose a state manually.'
+              ? ml.unsupportedState.replace('{state}', stateName)
+              : ml.unknownState
           );
         }
 
@@ -219,20 +242,20 @@ export const MandiPricesPage: React.FC = () => {
         setSelectedState(supportedState);
         setLocationNotice(
           district
-            ? `Location found: ${district}, ${supportedState}. Selecting a matching market if available...`
-            : `Location found in ${supportedState}.`
+            ? ml.foundMarket.replace('{district}', district).replace('{state}', supportedState)
+            : ml.foundState.replace('{state}', supportedState)
         );
       } catch (error) {
-        setLocationError(error instanceof Error ? error.message : 'Could not determine your location.');
+        setLocationError(error instanceof Error ? error.message : ml.unknownState);
       } finally {
         setIsLocating(false);
       }
     }, (error) => {
       const message = error.code === error.PERMISSION_DENIED
-        ? 'Location permission was denied. Allow location access in your browser and try again.'
+        ? ml.denied
         : error.code === error.TIMEOUT
-          ? 'Location lookup timed out. Please try again.'
-          : 'Could not determine your location. Check your browser location settings and try again.';
+          ? ml.timeout
+          : ml.settings;
       setLocationError(message);
       setIsLocating(false);
     }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
@@ -257,7 +280,7 @@ export const MandiPricesPage: React.FC = () => {
     } catch (err) {
       console.error('Error fetching mandi prices:', err);
       setPricesData([]);
-      setDataSourceNotice('Live mandi prices could not be loaded. Please try again later.');
+      setDataSourceNotice(mt.providerUnavailable);
       setIsLiveStream(false);
       setLastUpdated('');
     } finally {
@@ -338,18 +361,17 @@ export const MandiPricesPage: React.FC = () => {
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest-700/60 border border-forest-600 text-xs font-semibold text-emerald-300 backdrop-blur-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Live APMC Wholesale Mandi Network</span>
+              <span>{mt.liveNetwork}</span>
               <span className="text-forest-400">•</span>
-              <span>मंडी भाव</span>
+              <span>{mt.mandiRates}</span>
             </div>
 
             <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
-              Daily Wholesale Crop Prices & Market Trends
+              {mt.title}
             </h1>
 
             <p className="text-xs sm:text-sm text-forest-200/90 leading-relaxed">
-              Official daily market arrivals and modal trade prices across Indian APMC mandis.
-              Track price momentum, verify wholesale benchmarks, and decide the perfect time to sell your harvest.
+              {mt.description}
             </p>
           </div>
 
@@ -362,14 +384,14 @@ export const MandiPricesPage: React.FC = () => {
               className="px-4 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-xs font-semibold text-white border border-forest-600 shadow-xs flex items-center gap-2 transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingPrices ? 'animate-spin' : ''}`} />
-              <span>Refresh Rates</span>
+              <span>{mt.refreshRates}</span>
             </button>
 
             <Link
               to="/crop-market"
               className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs font-bold text-forest-950 shadow-md flex items-center gap-1.5 transition"
             >
-              <span>Buy Crops from Farmers</span>
+              <span>{mt.buyCrops}</span>
               <ChevronRight className="w-4 h-4" />
             </Link>
 
@@ -377,7 +399,7 @@ export const MandiPricesPage: React.FC = () => {
               to={isBuyer ? '/crop-market' : '/crop-market/new'}
               className="px-4 py-2.5 rounded-xl bg-linear-to-r from-emerald-500 to-forest-600 hover:from-emerald-600 hover:to-forest-700 text-xs font-bold text-white shadow-md flex items-center gap-1.5 transition"
             >
-              <span>{isBuyer ? 'Browse Harvest Lots' : 'Sell at These Rates'}</span>
+              <span>{isBuyer ? mt.browseHarvests : mt.sellAtRates}</span>
               <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>
@@ -387,7 +409,7 @@ export const MandiPricesPage: React.FC = () => {
         <div className="relative z-10 mt-6 pt-6 border-t border-forest-700/60">
           <div className="text-[11px] font-semibold text-forest-300 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Popular Crops Instant Check:</span>
+            <span>{mt.popularCrops}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {QUICK_COMMODITIES.map((c) => {
@@ -403,7 +425,7 @@ export const MandiPricesPage: React.FC = () => {
                   }`}
                 >
                   <span>{c.icon}</span>
-                  <span>{c.name}</span>
+                  <span>{localizeCommodity(c.name, language)}</span>
                 </button>
               );
             })}
@@ -416,13 +438,13 @@ export const MandiPricesPage: React.FC = () => {
         <div className="flex items-center justify-between pb-3 border-b border-gray-100">
           <div className="flex items-center gap-2 text-forest-900 font-bold text-sm">
             <Filter className="w-4 h-4 text-forest-700" />
-            <span>Target Market Filters</span>
+            <span>{mt.filters}</span>
           </div>
           <div className="text-[11px] text-gray-500 flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>{isLiveStream ? 'Live APMC Stream' : 'Live prices unavailable'}</span>
+            <span>{isLiveStream ? mt.liveStream : mt.liveUnavailable}</span>
             <span className="text-gray-300">|</span>
-            <span>Last updated: {lastUpdated || 'Unavailable'}</span>
+            <span>{mt.lastUpdated}: {lastUpdated || mt.unavailable}</span>
           </div>
         </div>
 
@@ -430,7 +452,7 @@ export const MandiPricesPage: React.FC = () => {
           {/* State Selector */}
           <div>
             <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider mb-1">
-              Indian State
+              {mt.state}
             </label>
             <select
               value={selectedState}
@@ -444,7 +466,7 @@ export const MandiPricesPage: React.FC = () => {
               }}
               className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-medium text-gray-900 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-forest-800 focus:outline-none transition"
             >
-              <option value="">All Supported States</option>
+              <option value="">{mt.allStates}</option>
               {statesList.map((st) => (
                 <option key={st} value={st}>
                   {st}
@@ -456,13 +478,13 @@ export const MandiPricesPage: React.FC = () => {
           {/* Commodity Selector */}
           <div>
             <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider mb-1">
-              Commodity / Crop
+              {mt.commodity}
             </label>
             <input
               type="text"
-              value={selectedCommodity}
-              onChange={(e) => setSelectedCommodity(e.target.value)}
-              placeholder="e.g. Onion, Wheat, Tomato..."
+              value={localizeCommodity(selectedCommodity, language)}
+              onChange={(e) => setSelectedCommodity(normalizeCommodityInput(e.target.value, language))}
+              placeholder={mt.commodityPlaceholder}
               className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-medium text-gray-900 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-forest-800 focus:outline-none transition"
             />
           </div>
@@ -470,7 +492,7 @@ export const MandiPricesPage: React.FC = () => {
           {/* APMC Mandi Selector */}
           <div>
             <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider mb-1">
-              APMC Wholesale Mandi
+              {mt.mandi}
             </label>
             <select
               value={selectedMarket}
@@ -481,7 +503,7 @@ export const MandiPricesPage: React.FC = () => {
               }}
               className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-medium text-gray-900 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-forest-800 focus:outline-none transition"
             >
-              <option value="">All APMC Mandis in {selectedState || 'State'}</option>
+              <option value="">{mt.allMandis} {selectedState || mt.state}</option>
               {marketsList.map((m) => (
                 <option key={m.market} value={m.market}>
                   {m.market} ({m.district})
@@ -493,7 +515,7 @@ export const MandiPricesPage: React.FC = () => {
           {/* Quick Search */}
           <div>
             <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider mb-1">
-              Search Results
+              {mt.searchResults}
             </label>
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-3" />
@@ -501,13 +523,13 @@ export const MandiPricesPage: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search market, district, variety..."
+                placeholder={mt.searchPlaceholder}
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-300 text-xs font-medium text-gray-900 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-forest-800 focus:outline-none transition"
               />
             </div>
           </div>
 
-          {isBuyer && (
+          {(
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
               <button
                 type="button"
@@ -516,7 +538,7 @@ export const MandiPricesPage: React.FC = () => {
                 className="inline-flex items-center justify-center gap-2 self-start px-3 py-2 rounded-xl border border-forest-700 text-forest-900 text-xs font-semibold hover:bg-forest-50 disabled:opacity-60 transition"
               >
                 <MapPin className="w-3.5 h-3.5" />
-                {isLocating ? 'Finding your market...' : 'Use my location'}
+                {isLocating ? mt.findingMarket : mt.useLocation}
               </button>
               <div className="text-[11px] text-gray-500" aria-live="polite">
                 {locationError ? (
@@ -525,7 +547,7 @@ export const MandiPricesPage: React.FC = () => {
                   <span>{locationNotice}</span>
                 ) : (
                   <span>
-                    Your browser will ask permission. Coordinates are sent to OpenStreetMap to identify your district and state, and are not saved.
+                    {mt.locationPrivacy}
                   </span>
                 )}
               </div>
@@ -539,43 +561,43 @@ export const MandiPricesPage: React.FC = () => {
         {/* Metric 1 */}
         <div className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs space-y-1">
           <div className="flex items-center justify-between text-xs text-gray-500 font-medium">
-            <span>Modal Benchmark</span>
+            <span>{mt.modalBenchmark}</span>
             <Tag className="w-4 h-4 text-forest-700" />
           </div>
           <div className="text-2xl font-black text-forest-900">
             ₹{activeMetrics.avg || '---'}
           </div>
-          <p className="text-[11px] text-gray-500">Average modal rate per quintal</p>
+          <p className="text-[11px] text-gray-500">{mt.averageRate}</p>
         </div>
 
         {/* Metric 2 */}
         <div className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs space-y-1">
           <div className="flex items-center justify-between text-xs text-gray-500 font-medium">
-            <span>Highest Market Rate</span>
+            <span>{mt.highestRate}</span>
             <ArrowUpRight className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-black text-emerald-700">
             ₹{activeMetrics.max || '---'}
           </div>
-          <p className="text-[11px] text-gray-500">Peak wholesale bid reported</p>
+          <p className="text-[11px] text-gray-500">{mt.peakBid}</p>
         </div>
 
         {/* Metric 3 */}
         <div className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs space-y-1">
           <div className="flex items-center justify-between text-xs text-gray-500 font-medium">
-            <span>Minimum Floor Rate</span>
+            <span>{mt.minimumRate}</span>
             <ArrowDownRight className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-2xl font-black text-amber-700">
             ₹{activeMetrics.min || '---'}
           </div>
-          <p className="text-[11px] text-gray-500">Base quality entry bid</p>
+          <p className="text-[11px] text-gray-500">{mt.baseBid}</p>
         </div>
 
         {/* Metric 4 */}
         <div className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs space-y-1">
           <div className="flex items-center justify-between text-xs text-gray-500 font-medium">
-            <span>14-Day Momentum</span>
+            <span>{mt.momentum}</span>
             {!historyData.length ? (
               <Info className="w-4 h-4 text-gray-400" />
             ) : historyStats.trendPct >= 0 ? (
@@ -591,12 +613,12 @@ export const MandiPricesPage: React.FC = () => {
           >
             {historyData.length
               ? historyStats.trendPct >= 0 ? `+${historyStats.trendPct}%` : `${historyStats.trendPct}%`
-              : 'Unavailable'}
+              : mt.unavailable}
           </div>
           <p className="text-[11px] text-gray-500">
             {historyData.length
-              ? historyStats.trendPct >= 0 ? 'Upward market movement' : 'Slight market correction'
-              : 'No verified price history available'}
+              ? historyStats.trendPct >= 0 ? mt.upward : mt.correction
+              : mt.noHistory}
           </p>
         </div>
       </div>
@@ -609,11 +631,11 @@ export const MandiPricesPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-forest-700" />
                 <h3 className="font-extrabold text-forest-900 text-base">
-                  14-Day Price Trajectory: {selectedCommodity} in {selectedState}
+                  {mt.trajectory}: {selectedCommodity} — {selectedState}
                 </h3>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
-                Modal price movement across daily market sessions (₹ / Quintal)
+                {mt.trajectoryDescription}
               </p>
             </div>
 
@@ -622,10 +644,10 @@ export const MandiPricesPage: React.FC = () => {
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
               <span>
                 {historyStats.trendPct > 1
-                  ? 'Favorable selling window — Rates trending up'
+                  ? mt.favorableWindow
                   : historyStats.trendPct < -1
-                  ? 'Cooling trend — Check farmgate offers before selling'
-                  : 'Stable pricing — Consistent wholesale demand'}
+                  ? mt.coolingTrend
+                  : mt.stablePricing}
               </span>
             </div>
           </div>
@@ -652,7 +674,7 @@ export const MandiPricesPage: React.FC = () => {
                       <div className="absolute -top-14 z-30 bg-forest-950 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-xl border border-forest-700 whitespace-nowrap animate-fade-in pointer-events-none">
                         <div className="font-bold">₹{pt.modal_price} / Qtl</div>
                         <div className="text-[9px] text-gray-300">
-                          {pt.date} • Min: ₹{pt.min_price} | Max: ₹{pt.max_price}
+                          {pt.date} • {mt.minLabel}: ₹{pt.min_price} | {mt.maxLabel}: ₹{pt.max_price}
                         </div>
                       </div>
                     )}
@@ -684,15 +706,15 @@ export const MandiPricesPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
           <div>
             <h2 className="text-lg font-bold text-forest-900">
-              Active APMC Wholesale Mandi Records ({filteredRecords.length})
+              {mt.activeRecords} ({filteredRecords.length})
             </h2>
             <p className="text-xs text-gray-500">
-              Prices quoted in Indian Rupees per Quintal (100 kg)
+              {mt.priceUnit}
             </p>
           </div>
 
           <div className="text-xs text-forest-800 font-semibold bg-forest-50 px-3 py-1 rounded-full border border-forest-200">
-            {dataSourceNotice || 'Official APMC Daily Wholesale Market Rates'}
+            {(language === 'en' && dataSourceNotice) || mt.officialRates}
           </div>
         </div>
 
@@ -700,19 +722,19 @@ export const MandiPricesPage: React.FC = () => {
           <div className="bg-white rounded-2xl border border-gray-200 p-16 text-center space-y-3">
             <div className="w-10 h-10 border-4 border-forest-800 border-t-transparent rounded-full animate-spin mx-auto" />
             <p className="text-xs font-medium text-gray-500">
-              Fetching daily wholesale mandi price feed...
+              {mt.loadingPrices}
             </p>
           </div>
         ) : filteredRecords.length === 0 ? (
           <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center space-y-3">
             <Info className="w-10 h-10 text-gray-300 mx-auto" />
             <h3 className="font-bold text-gray-700">
-              {isLiveStream ? 'No mandi records match your current filters' : 'Live mandi prices are unavailable'}
+              {isLiveStream ? mt.noMatchingRecords : mt.liveRecordsUnavailable}
             </h3>
             <p className="text-xs text-gray-500 max-w-md mx-auto">
               {isLiveStream
-                ? 'Try clearing the APMC Mandi filter or selecting a broader commodity name like "Onion", "Tomato", or "Wheat".'
-                : 'The live market provider did not return current records. Please try again later.'}
+                ? mt.broadenSearch
+                : mt.providerUnavailable}
             </p>
             <button
               onClick={() => {
@@ -721,7 +743,7 @@ export const MandiPricesPage: React.FC = () => {
               }}
               className="px-4 py-2 bg-forest-800 text-white rounded-xl text-xs font-semibold hover:bg-forest-700 transition"
             >
-              Reset Filters
+              {mt.resetFilters}
             </button>
           </div>
         ) : (
@@ -740,22 +762,22 @@ export const MandiPricesPage: React.FC = () => {
                     <div className="flex justify-between items-start gap-2">
                       <div>
                         <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60 inline-block mb-1">
-                          {item.grade || 'FAQ Grade'}
+                          {item.grade || mt.grade}
                         </span>
                         <h3 className="font-extrabold text-base text-gray-900 group-hover:text-forest-800 transition">
-                          {item.commodity}
+                          {localizeCommodity(item.commodity, language)}
                         </h3>
                         <p className="text-xs text-forest-700 font-medium">
-                          Variety: {item.variety || 'Standard Local'}
+                          {mt.variety}: {item.variety || mt.standardLocal}
                         </p>
                       </div>
 
                       <div className="text-right">
-                        <span className="text-[10px] text-gray-400 block font-medium">Modal Price</span>
+                        <span className="text-[10px] text-gray-400 block font-medium">{mt.modalPrice}</span>
                         <span className="text-xl font-black text-forest-900">
                           ₹{item.modal_price}
                         </span>
-                        <span className="text-[10px] text-gray-500 block">/ Quintal</span>
+                        <span className="text-[10px] text-gray-500 block">{mt.perQuintal}</span>
                       </div>
                     </div>
 
@@ -766,20 +788,20 @@ export const MandiPricesPage: React.FC = () => {
                         <span>{item.market}</span>
                       </div>
                       <div className="text-[11px] text-gray-500 pl-5">
-                        District: {item.district}, {item.state}
+                        {mt.district}: {item.district}, {item.state}
                       </div>
                       <div className="flex items-center gap-1.5 text-[11px] text-gray-500 pt-1 border-t border-gray-200/60">
                         <Calendar className="w-3 h-3 text-gray-400 shrink-0" />
-                        <span>Arrival Date: {item.arrival_date}</span>
+                        <span>{mt.arrivalDate}: {item.arrival_date}</span>
                       </div>
                     </div>
 
                     {/* Price Range Bar */}
                     <div className="space-y-1 pt-1">
                       <div className="flex justify-between text-[11px] font-medium text-gray-600">
-                        <span>Min: ₹{item.min_price}</span>
-                        <span className="text-forest-800 font-bold">Modal: ₹{item.modal_price}</span>
-                        <span>Max: ₹{item.max_price}</span>
+                        <span>{mt.minLabel}: ₹{item.min_price}</span>
+                        <span className="text-forest-800 font-bold">{mt.modalLabel}: ₹{item.modal_price}</span>
+                        <span>{mt.maxLabel}: ₹{item.max_price}</span>
                       </div>
                       <div className="relative w-full h-2 bg-gray-100 rounded-full overflow-hidden">
                         <div
@@ -794,14 +816,14 @@ export const MandiPricesPage: React.FC = () => {
                   <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
                     <span className="text-[11px] text-gray-500 flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Market provider record</span>
+                      <span>{mt.providerRecord}</span>
                     </span>
 
                     <Link
                       to={isBuyer ? '/crop-market' : `/crop-market/new?crop=${encodeURIComponent(item.commodity)}`}
                       className="text-xs font-bold text-forest-800 hover:text-forest-950 flex items-center gap-1 group-hover:translate-x-0.5 transition"
                     >
-                      <span>{isBuyer ? 'Browse Crop Lots' : 'List Harvest'}</span>
+                      <span>{isBuyer ? mt.browseCropLots : mt.listHarvest}</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
@@ -817,15 +839,15 @@ export const MandiPricesPage: React.FC = () => {
         <div className="space-y-2 max-w-xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold text-emerald-300">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Zero Middleman Commission</span>
+            <span>{mt.zeroCommission}</span>
           </div>
           <h3 className="text-xl sm:text-2xl font-black text-white">
-            {isBuyer ? 'Looking to procure crops directly from farmers?' : 'Want better rates than your local APMC yard?'}
+            {isBuyer ? mt.buyerCtaTitle : mt.sellerCtaTitle}
           </h3>
           <p className="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
             {isBuyer
-              ? 'Browse active farmgate harvest lots, compare quality and quantity, then send a purchase offer directly to the farmer.'
-              : 'Skip transport queues and mandi agent cuts. List your crop harvest directly on KrushiSetu to get competitive bids directly from certified food processors, flour & dal mills, and bulk buyers.'}
+              ? mt.buyerCtaDescription
+              : mt.sellerCtaDescription}
           </p>
         </div>
 
@@ -833,7 +855,7 @@ export const MandiPricesPage: React.FC = () => {
           to={isBuyer ? '/crop-market' : '/crop-market/new'}
           className="px-6 py-3 bg-amber-400 hover:bg-amber-300 text-forest-950 text-xs sm:text-sm font-extrabold rounded-2xl shadow-md shrink-0 transition flex items-center gap-2"
         >
-          <span>{isBuyer ? 'Browse Crops to Buy' : 'List Your Harvest for Free'}</span>
+          <span>{isBuyer ? mt.browseCropsToBuy : mt.listHarvestFree}</span>
           <ChevronRight className="w-4 h-4" />
         </Link>
       </div>

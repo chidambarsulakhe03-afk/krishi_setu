@@ -8,3 +8,4 @@ export * from './types/weather';
 export * from './types/scheme';
 export * from './translations';
 export { translations } from './translations';
+export * from './mandiTranslations';

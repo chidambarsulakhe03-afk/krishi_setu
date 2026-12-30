@@ -124,8 +124,8 @@ export const Navbar: React.FC = () => {
             <span className="inline-block w-2 h-2 rounded-full bg-accent animate-pulse"></span>
             {(!user || user.activeRole === 'farmer') && (
               <>
-                <span className="hidden sm:inline">Kisan Toll-Free Helpline: <strong>1800-180-1551</strong> (Kisan Call Centre)</span>
-                <span className="sm:hidden">Helpline: <strong>1800-180-1551</strong></span>
+                <span className="hidden sm:inline">{t.nav.helpline}: <strong>1800-180-1551</strong> ({t.nav.callCentre})</span>
+                <span className="sm:hidden">{t.nav.helpline}: <strong>1800-180-1551</strong></span>
               </>
             )}
           </div>
@@ -145,7 +145,7 @@ export const Navbar: React.FC = () => {
             </div>
             {user && (
               <span className="hidden md:inline text-forest-100">
-                {user.name} ({user.activeRole.toUpperCase()})
+                {user.name} ({user.activeRole === 'expert' ? t.auth.agronomist : user.activeRole === 'admin' ? t.nav.adminDashboard : t.auth[user.activeRole]})
               </span>
             )}
           </div>
@@ -165,7 +165,7 @@ export const Navbar: React.FC = () => {
                 {language === 'kn' ? 'ಕೃಷಿ ಸೇತು' : language === 'hi' ? 'कृषि सेतु' : language === 'mr' ? 'कृषी सेतू' : 'KrushiSetu'}
               </span>
               <span className="text-[10px] text-gray-500 font-medium tracking-wide uppercase block">
-                Smart Agriculture
+                {t.nav.smartAgriculture}
               </span>
             </div>
           </Link>
@@ -203,7 +203,7 @@ export const Navbar: React.FC = () => {
                 <div className="relative">
                   <button
                     onClick={handleMarkNotificationsRead}
-                    aria-label="View notifications"
+                    aria-label={t.nav.viewNotifications}
                     className="relative p-2 rounded-full text-gray-500 hover:text-forest-800 hover:bg-gray-100 focus:outline-none"
                   >
                     <Bell className="w-5 h-5" />
@@ -217,12 +217,12 @@ export const Navbar: React.FC = () => {
                   {notificationsOpen && (
                     <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-gray-100 p-4 z-50 animate-in fade-in slide-in-from-top-2">
                       <div className="flex justify-between items-center border-b pb-2 mb-2">
-                        <h4 className="font-semibold text-sm text-gray-800">Notifications</h4>
-                        <span className="text-xs text-gray-400">{notificationsList.length} recent</span>
+                        <h4 className="font-semibold text-sm text-gray-800">{t.nav.notifications}</h4>
+                        <span className="text-xs text-gray-400">{notificationsList.length} {t.nav.recent}</span>
                       </div>
                       <div className="max-h-72 overflow-y-auto space-y-2">
                         {notificationsList.length === 0 ? (
-                          <p className="text-xs text-gray-500 text-center py-4">No notifications yet.</p>
+                          <p className="text-xs text-gray-500 text-center py-4">{t.nav.noNotifications}</p>
                         ) : (
                           notificationsList.map((n) => {
                             const content = (
@@ -295,7 +295,7 @@ export const Navbar: React.FC = () => {
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className={compactDesktopNav ? 'md:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100' : '2xl:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100'}
-              aria-label="Toggle mobile menu"
+            aria-label={t.nav.toggleMenu}
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
