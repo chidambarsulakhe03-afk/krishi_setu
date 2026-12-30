@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import fs from 'fs';
 
-export const uploadDirectory = process.env.VERCEL === '1'
+export const uploadDirectory = process.env.VERCEL === '1' || process.env.NODE_ENV === 'production'
   ? path.join(os.tmpdir(), 'krishisetu-uploads')
   : path.resolve(__dirname, '../../../uploads');
 if (!fs.existsSync(uploadDirectory)) {
