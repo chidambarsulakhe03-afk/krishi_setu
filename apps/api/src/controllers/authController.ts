@@ -97,7 +97,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     if (normalizedRole === 'expert') {
       const specializations = ['agronomist', 'veterinarian', 'soil_scientist', 'horticulturist', 'plant_pathologist', 'irrigation_expert'];
       const credentialUrls = Array.isArray(doctorDetails?.credentialUrls) ? doctorDetails.credentialUrls : [];
-      const validCredentials = credentialUrls.length > 0 && credentialUrls.every((value: unknown) => {
+      const validCredentials = credentialUrls.every((value: unknown) => {
         try {
           return new URL(String(value)).protocol === 'https:';
         } catch {
@@ -109,7 +109,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
         !validCredentials) {
         res.status(400).json({
           success: false,
-          error: 'Doctor applications require a valid specialization, qualification, experience, and HTTPS credential links.',
+          error: 'Doctor applications require a valid specialization, qualification, and experience. Credential links are optional, but must use HTTPS when provided.',
           code: 'DOCTOR_DETAILS_REQUIRED'
         });
         return;
@@ -158,7 +158,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
         specialization: doctorDetails.specialization,
         qualification: String(doctorDetails.qualification).trim(),
         experienceYears: Number(doctorDetails.experienceYears),
-        credentialUrls: doctorDetails.credentialUrls.map((url: string) => String(url).trim()),
+        credentialUrls: (Array.isArray(doctorDetails.credentialUrls) ? doctorDetails.credentialUrls : []).map((url: string) => String(url).trim()),
         verificationStatus: 'pending',
         isVerified: false,
         languages: ['en'],

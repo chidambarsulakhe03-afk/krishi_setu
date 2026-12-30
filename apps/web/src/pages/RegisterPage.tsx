@@ -350,8 +350,8 @@ export const RegisterPage: React.FC = () => {
                     <input required type="number" min="0" max="60" value={doctorExperience} onChange={(e) => setDoctorExperience(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
                   </label>
                   <label className="text-xs font-bold text-gray-700">
-                    Credential link (HTTPS)
-                    <input required type="url" value={doctorCredentials} onChange={(e) => setDoctorCredentials(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" placeholder="https://..." />
+                    {t.auth.credentialLinkOptional}
+                    <input type="url" value={doctorCredentials} onChange={(e) => setDoctorCredentials(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" placeholder="https://..." />
                   </label>
                 </div>
               </div>
