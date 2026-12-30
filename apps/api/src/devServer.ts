@@ -1,4 +1,4 @@
-import { app, ensureInitialized } from './server';
+import { app, ensureInitialized } from './bootstrap';
 import { ENV } from './config/env';
 
 void ensureInitialized()
