@@ -19,6 +19,7 @@ import aiRoutes from './routes/aiRoutes';
 import mandiRoutes from './routes/mandiRoutes';
 import farmManagementRoutes from './routes/farmManagementRoutes';
 import { errorHandler } from './middlewares/errorHandler';
+import { uploadDirectory } from './middlewares/upload';
 
 export const createApp = (): Application => {
   const app = express();
@@ -64,8 +65,7 @@ export const createApp = (): Application => {
   }
 
   // Serve static uploads for plant photos
-  const uploadsDir = path.resolve(__dirname, '../../../uploads');
-  app.use('/uploads', express.static(uploadsDir));
+  app.use('/uploads', express.static(uploadDirectory));
 
   // Health and root endpoint
   app.get('/api/health', (_req: Request, res: Response) => {
