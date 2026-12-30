@@ -5,8 +5,8 @@
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc",
-    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
-    "start": "node dist/server.js",
+    "dev": "ts-node-dev --respawn --transpile-only src/devServer.ts",
+    "start": "node dist/devServer.js",
     "seed": "ts-node src/seeds/seed.ts",
     "test": "jest --detectOpenHandles --forceExit"
   },

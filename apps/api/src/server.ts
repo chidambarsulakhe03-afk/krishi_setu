@@ -4,7 +4,7 @@ import { connectDB } from './config/db';
 import { ENV } from './config/env';
 import { User } from './models/User';
 
-const app = createApp();
+export const app = createApp();
 let initialization: Promise<void> | null = null;
 
 const initializeServices = async (): Promise<void> => {
@@ -28,7 +28,7 @@ const initializeServices = async (): Promise<void> => {
   }
 };
 
-const ensureInitialized = (): Promise<void> => {
+export const ensureInitialized = (): Promise<void> => {
   if (!initialization) {
     initialization = initializeServices().catch((error) => {
       initialization = null;
@@ -38,7 +38,7 @@ const ensureInitialized = (): Promise<void> => {
   return initialization;
 };
 
-// Vercel invokes the exported handler directly. Keep app.listen for local development.
+// Vercel invokes this handler directly. Local development starts from devServer.ts.
 export default async function handler(req: Request, res: Response): Promise<void> {
   try {
     await ensureInitialized();
@@ -49,29 +49,4 @@ export default async function handler(req: Request, res: Response): Promise<void
       res.status(500).json({ success: false, error: 'API initialization failed.' });
     }
   }
-}
-
-if (process.env.VERCEL !== '1') {
-  void ensureInitialized()
-    .then(() => {
-      const server = app.listen(ENV.PORT, () => {
-        console.log(`KrushiSetu REST API server running on port ${ENV.PORT} [${ENV.NODE_ENV}]`);
-        console.log(`Health Check: http://localhost:${ENV.PORT}/api/health`);
-      });
-
-      const shutdown = () => {
-        console.log('\nGracefully shutting down KrushiSetu API server...');
-        server.close(() => {
-          console.log('HTTP server closed.');
-          process.exit(0);
-        });
-      };
-
-      process.on('SIGINT', shutdown);
-      process.on('SIGTERM', shutdown);
-    })
-    .catch((error) => {
-      console.error('Fatal initialization error:', error);
-      process.exit(1);
-    });
 }
