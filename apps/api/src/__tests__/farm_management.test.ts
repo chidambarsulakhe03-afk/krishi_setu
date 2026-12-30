@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { createApp } from '../app';
+import { createApp } from '../application';
 import { connectDB, disconnectDB } from '../config/db';
 import { User } from '../models/User';
 import { CropPlan } from '../models/CropPlan';

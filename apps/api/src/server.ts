@@ -1,4 +1,4 @@
-import { createApp } from './app';
+import { createApp } from './application';
 import { connectDB } from './config/db';
 import { ENV } from './config/env';
 import { User } from './models/User';
