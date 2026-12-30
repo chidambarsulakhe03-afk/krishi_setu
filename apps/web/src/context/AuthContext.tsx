@@ -41,6 +41,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [language]);
 
   useEffect(() => {
+    const clearExpiredSession = () => {
+      setAccessToken(null);
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener('kisan:auth-expired', clearExpiredSession);
+    return () => window.removeEventListener('kisan:auth-expired', clearExpiredSession);
+  }, []);
+
+  useEffect(() => {
     const initAuth = async () => {
       localStorage.removeItem('kisan_token');
       localStorage.removeItem('kisan_user');

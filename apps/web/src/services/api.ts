@@ -40,15 +40,37 @@ const authenticatedFetch = async (url: string, options: RequestInit = {}): Promi
     return fetch(url, { ...options, headers });
   };
 
+  let refreshAttempted = false;
+  if (!accessToken) {
+    refreshAttempted = true;
+    try {
+      const refreshResult = await requestRefresh();
+      if (refreshResult?.success && refreshResult.data?.token) {
+        accessToken = refreshResult.data.token;
+      }
+    } catch {
+      // Let the API response below drive the normal expired-session handling.
+    }
+  }
+
   let res = await request();
-  if (res.status === 401) {
-    const refreshResult = await requestRefresh();
-    if (refreshResult?.success && refreshResult.data?.token) {
-      accessToken = refreshResult.data.token;
-      res = await request();
-    } else {
+  if (res.status === 401 && !refreshAttempted) {
+    refreshAttempted = true;
+    try {
+      const refreshResult = await requestRefresh();
+      if (refreshResult?.success && refreshResult.data?.token) {
+        accessToken = refreshResult.data.token;
+        res = await request();
+      } else {
+        accessToken = null;
+      }
+    } catch {
       accessToken = null;
     }
+  }
+  if (res.status === 401 && refreshAttempted) {
+    accessToken = null;
+    window.dispatchEvent(new Event('kisan:auth-expired'));
   }
   return res;
 };
