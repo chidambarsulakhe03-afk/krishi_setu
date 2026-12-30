@@ -22,6 +22,9 @@ export const WeatherPlanningPage: React.FC = () => {
   const [weather, setWeather] = useState<any | null>(null);
   const [reminders, setReminders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationMessage, setLocationMessage] = useState('');
+  const [locationError, setLocationError] = useState('');
 
   const districts = ['Dharwad', 'Belagavi', 'Mandya', 'Shivamogga', 'Vijayapura', 'Raichur', 'Mysuru'];
 
@@ -45,6 +48,57 @@ export const WeatherPlanningPage: React.FC = () => {
     loadData(district);
   }, [district]);
 
+  const useMyLocation = () => {
+    setLocationMessage('');
+    setLocationError('');
+    if (!window.isSecureContext) {
+      setLocationError('Location access requires HTTPS or localhost.');
+      return;
+    }
+    if (!navigator.geolocation) {
+      setLocationError('Location is not available in this browser.');
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      try {
+        const params = new URLSearchParams({
+          format: 'jsonv2',
+          lat: String(coords.latitude),
+          lon: String(coords.longitude),
+          zoom: '10',
+          addressdetails: '1'
+        });
+        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`);
+        if (!response.ok) throw new Error('Could not look up your location. Please try again.');
+
+        const result: { address?: Record<string, string> } = await response.json();
+        const address = result.address || {};
+        const locatedState = (address.state || '').replace(/^State of\s+/i, '').trim();
+        const locatedDistrict = address.state_district || address.district || address.county || address.city_district || address.city || address.town || address.village || '';
+        if (!locatedState || !locatedDistrict) {
+          throw new Error('Could not identify your district from this location. Choose it from the list.');
+        }
+
+        setState(locatedState);
+        setDistrict(locatedDistrict);
+        setLocationMessage(`Showing local weather for ${locatedDistrict}, ${locatedState}.`);
+      } catch (error) {
+        setLocationError(error instanceof Error ? error.message : 'Could not determine your location.');
+      } finally {
+        setIsLocating(false);
+      }
+    }, (error) => {
+      setLocationError(error.code === error.PERMISSION_DENIED
+        ? 'Location permission was denied. Allow location access in your browser and try again.'
+        : error.code === error.TIMEOUT
+          ? 'Location lookup timed out. Please try again.'
+          : 'Could not determine your location. Check your browser location settings and try again.');
+      setIsLocating(false);
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header & District Select */}
@@ -59,17 +113,27 @@ export const WeatherPlanningPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <MapPin className="w-4 h-4 text-forest-800" />
           <select
             value={district}
             onChange={(e) => setDistrict(e.target.value)}
             className="px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-800 focus:ring-2 focus:ring-forest-800"
           >
+            {!districts.includes(district) && <option value={district}>{district} District</option>}
             {districts.map((d) => (
               <option key={d} value={d}>{d} District</option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={useMyLocation}
+            disabled={isLocating}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-forest-200 px-3 py-2 text-xs font-semibold text-forest-800 hover:bg-forest-50 disabled:opacity-60"
+          >
+            <MapPin className="w-3.5 h-3.5" />
+            {isLocating ? 'Finding your district...' : 'Use my location'}
+          </button>
           <button
             onClick={() => loadData(district)}
             className="p-2 rounded-xl border border-gray-200 hover:bg-gray-100 text-gray-600"
@@ -79,6 +143,15 @@ export const WeatherPlanningPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {(locationMessage || locationError) && (
+        <p role={locationError ? 'alert' : 'status'} className={`text-xs ${locationError ? 'text-rose-700' : 'text-forest-700'}`}>
+          {locationError || locationMessage}
+        </p>
+      )}
+      <p className="-mt-6 text-[11px] text-gray-500">
+        Your browser asks permission first. Coordinates are sent to OpenStreetMap to find your district and are not saved.
+      </p>
 
       {loading ? (
         <div className="text-center py-16 space-y-2">
