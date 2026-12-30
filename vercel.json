@@ -21,7 +21,13 @@
       "framework": "vite",
       "installCommand": "REPO_ROOT=\"$(git rev-parse --show-toplevel)\" && npm --prefix \"$REPO_ROOT\" ci --include-workspace-root",
       "buildCommand": "REPO_ROOT=\"$(git rev-parse --show-toplevel)\" && npm --prefix \"$REPO_ROOT\" run build:shared && npm --prefix \"$REPO_ROOT\" run --workspace=@kisan-setu/web build",
-      "outputDirectory": "dist"
+      "outputDirectory": "dist",
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
     },
     "ai": {
       "root": "services/ai",
