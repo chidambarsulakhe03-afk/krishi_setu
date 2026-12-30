@@ -42,7 +42,7 @@ export const LandingPage: React.FC = () => {
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-forest-100 text-forest-900 text-xs font-semibold">
               <Sparkles className="w-4 h-4 text-forest-700" />
-              <span>India's Unified Agri-Intelligence & Mandi Network</span>
+              <span>{t.tagline}</span>
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-forest-900 leading-[1.15]">
@@ -72,19 +72,19 @@ export const LandingPage: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-gray-200/80">
               <div>
                 <p className="text-2xl font-bold text-forest-800">1.2L+</p>
-                <p className="text-xs text-gray-500 font-medium">Registered Farmers</p>
+                <p className="text-xs text-gray-500 font-medium">{t.hero.statFarmers}</p>
               </div>
               <div>
                 <p className="text-2xl font-bold text-forest-800">₹18+ Cr</p>
-                <p className="text-xs text-gray-500 font-medium">Harvest Lots Traded</p>
+                <p className="text-xs text-gray-500 font-medium">{t.hero.statDeals}</p>
               </div>
               <div>
                 <p className="text-2xl font-bold text-forest-800">450+</p>
-                <p className="text-xs text-gray-500 font-medium">Agronomists & Vets</p>
+                <p className="text-xs text-gray-500 font-medium">{t.hero.statDoctors}</p>
               </div>
               <div>
                 <p className="text-2xl font-bold text-forest-800">96.4%</p>
-                <p className="text-xs text-gray-500 font-medium">AI Screening Accuracy</p>
+                <p className="text-xs text-gray-500 font-medium">{t.hero.statAccuracy}</p>
               </div>
             </div>
           </div>
@@ -143,7 +143,7 @@ export const LandingPage: React.FC = () => {
                 to={user ? "/dashboard" : "/register"}
                 className="w-full btn-primary py-3 text-sm font-semibold text-center"
               >
-                {user ? "Open Farmer Dashboard" : "Join KrushiSetu Free"}
+                {user ? t.nav.dashboard : t.auth.registerFree}
                 <ArrowRight className="w-4 h-4 ml-1" />
               </Link>
             </div>

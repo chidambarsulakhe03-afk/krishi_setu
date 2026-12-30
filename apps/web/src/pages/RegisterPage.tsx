@@ -6,7 +6,7 @@ import { UserRole, SupportedLanguage, supportedLanguageOptions } from '@kisan-se
 import { Sprout, CheckCircle2, AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
 export const RegisterPage: React.FC = () => {
-  const { login } = useAuth();
+  const { login, language, setLanguage, t } = useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
@@ -21,7 +21,6 @@ export const RegisterPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [selectedRole, setSelectedRole] = useState<UserRole>('farmer');
-  const [language, setLanguage] = useState<SupportedLanguage>('en');
 
   const [district, setDistrict] = useState('Dharwad');
   const [state, setState] = useState('Karnataka');
@@ -70,7 +69,7 @@ export const RegisterPage: React.FC = () => {
     e.preventDefault();
     setError(null);
     if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError(t.auth.passwordsMismatch);
       return;
     }
     setIsLoading(true);
@@ -120,7 +119,7 @@ export const RegisterPage: React.FC = () => {
           navigate('/dashboard');
         }
       } else {
-        setError(res.error || 'Registration failed. Please verify your details.');
+        setError(res.error || t.auth.registerFailed);
       }
     } catch (err: any) {
       setError(err.message || 'Error communicating with KrushiSetu server.');
@@ -132,15 +131,28 @@ export const RegisterPage: React.FC = () => {
   return (
     <div className="min-h-[85vh] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-xl space-y-6">
+        <label className="flex items-center justify-end gap-2 text-sm text-gray-600">
+          <span>{t.common.language}</span>
+          <select
+            aria-label={t.common.language}
+            value={language}
+            onChange={(event) => setLanguage(event.target.value as SupportedLanguage)}
+            className="rounded-lg border border-gray-300 bg-white px-2 py-1"
+          >
+            {supportedLanguageOptions.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
         <div className="text-center space-y-2">
           <div className="inline-flex w-12 h-12 rounded-2xl bg-forest-800 text-white items-center justify-center shadow-md">
             <Sprout className="w-7 h-7 text-accent" />
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-forest-900 tracking-tight">
-            Create Your KrushiSetu Account
+            {t.auth.createAccount}
           </h2>
           <p className="text-xs text-gray-500">
-            Join thousands of progressive farmers and agricultural professionals across India.
+            {t.auth.registerSubtitle}
           </p>
         </div>
 
@@ -156,14 +168,14 @@ export const RegisterPage: React.FC = () => {
             {/* Role Selection */}
             <div>
               <label className="register-field-label block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wide">
-                Select Your Primary Role
+                {t.auth.selectRole}
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 {[
-                  { id: 'farmer', label: '👨‍🌾 Farmer', desc: 'Grow & sell crops' },
-                  { id: 'buyer', label: '🛒 Buyer', desc: 'Wholesale / APMC' },
-                  { id: 'seller', label: '🏪 Agri Supplier', desc: 'Inputs & machinery' },
-                  { id: 'expert', label: '🩺 Doctor', desc: 'Consultations' },
+                  { id: 'farmer', label: `👨‍🌾 ${t.auth.farmer}`, desc: t.auth.growSell },
+                  { id: 'buyer', label: `🛒 ${t.auth.buyer}`, desc: t.auth.wholesale },
+                  { id: 'seller', label: `🏪 ${t.auth.seller}`, desc: t.auth.supplier },
+                  { id: 'expert', label: `🩺 ${t.auth.agronomist}`, desc: t.auth.consultations },
                 ].map((r) => (
                   <button
                     key={r.id}
@@ -185,7 +197,7 @@ export const RegisterPage: React.FC = () => {
             {/* Basic Info */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">Full Name</label>
+                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">{t.auth.fullName}</label>
                 <input
                   type="text"
                   required
@@ -204,7 +216,7 @@ export const RegisterPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">Unique Login ID</label>
+                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">{t.auth.loginIdLabel}</label>
                 <input
                   type="text"
                   required
@@ -235,7 +247,7 @@ export const RegisterPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">Mobile Phone Number (private)</label>
+                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">{t.auth.phone}</label>
                 <div className="relative">
                   <input
                     type={showPhone ? 'tel' : 'password'}
@@ -262,7 +274,7 @@ export const RegisterPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">Email Address</label>
+                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">{t.auth.email}</label>
                 <input
                   type="email"
                   required
@@ -274,7 +286,7 @@ export const RegisterPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">Set Password</label>
+                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">{t.auth.setPassword}</label>
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
@@ -292,7 +304,7 @@ export const RegisterPage: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">Confirm Password</label>
+                <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">{t.auth.confirmPassword}</label>
                 <div className="relative">
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
@@ -397,7 +409,7 @@ export const RegisterPage: React.FC = () => {
 
             {/* Language Selection */}
             <div>
-              <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">Preferred Interface Language</label>
+              <label className="register-field-label block text-xs font-bold text-gray-700 mb-1">{t.auth.preferredLanguage}</label>
               <select
                 value={language}
                 onChange={(event) => setLanguage(event.target.value as SupportedLanguage)}
@@ -414,15 +426,15 @@ export const RegisterPage: React.FC = () => {
               disabled={isLoading}
               className="w-full btn-primary py-3 text-sm font-semibold"
             >
-              {isLoading ? 'Creating Account...' : 'Complete Registration'}
+              {isLoading ? t.auth.registering : t.auth.register}
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
           <div className="text-center pt-2 border-t text-xs text-gray-500">
-            Already have an account?{' '}
+            {t.auth.alreadyAccount}{' '}
             <Link to="/login" className="text-forest-800 font-bold hover:underline">
-              Sign In Here
+              {t.auth.login}
             </Link>
           </div>
         </div>

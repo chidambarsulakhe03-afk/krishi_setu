@@ -81,22 +81,22 @@ export const Navbar: React.FC = () => {
       { name: t.nav.cropDoctor, path: '/crop-doctor', icon: Stethoscope },
       { name: t.nav.weather, path: '/weather-planning', icon: CloudSun },
       { name: t.nav.schemes, path: '/schemes', icon: Landmark },
-      { name: 'Farm Management', path: '/farm-management', icon: Sprout }
+      { name: t.nav.farmManagement, path: '/farm-management', icon: Sprout }
     ],
     buyer: [
-      { name: 'Buyer Dashboard', path: '/buyer-dashboard', icon: LayoutDashboard },
-      { name: 'Crop Market', path: '/crop-market', icon: TrendingUp },
-      { name: 'Agricultural Marketplace', path: '/marketplace', icon: ShoppingBag },
-      { name: 'My Orders', path: '/profile?tab=orders', icon: PackageCheck },
-      { name: 'My Offers', path: '/profile?tab=offers', icon: TrendingUp }
+      { name: t.nav.buyerDashboard, path: '/buyer-dashboard', icon: LayoutDashboard },
+      { name: t.nav.cropMarketShort, path: '/crop-market', icon: TrendingUp },
+      { name: t.nav.marketplaceShort, path: '/marketplace', icon: ShoppingBag },
+      { name: t.nav.orders, path: '/profile?tab=orders', icon: PackageCheck },
+      { name: t.nav.offers, path: '/profile?tab=offers', icon: TrendingUp }
     ],
     seller: [
-      { name: 'Seller Dashboard', path: '/seller-dashboard', icon: LayoutDashboard },
-      { name: 'Manage Product Listings', path: '/seller/products', icon: ShoppingBag },
-      { name: 'List Rental Equipment', path: '/seller/equipment/new', icon: Tractor },
-      { name: 'Agricultural Marketplace', path: '/marketplace', icon: ShoppingBag },
-      { name: 'Equipment Listings', path: '/equipment', icon: Tractor },
-      { name: 'Orders Received', path: '/seller-dashboard?tab=orders', icon: PackageCheck }
+      { name: t.nav.sellerDashboard, path: '/seller-dashboard', icon: LayoutDashboard },
+      { name: t.nav.sellerProducts, path: '/seller/products', icon: ShoppingBag },
+      { name: t.nav.sellerEquipment, path: '/seller/equipment/new', icon: Tractor },
+      { name: t.nav.marketplaceShort, path: '/marketplace', icon: ShoppingBag },
+      { name: t.nav.equipmentListings, path: '/equipment', icon: Tractor },
+      { name: t.nav.ordersReceived, path: '/seller-dashboard?tab=orders', icon: PackageCheck }
     ],
     expert: [
       { name: 'Doctor Dashboard', path: '/expert-dashboard', icon: UserCheck }

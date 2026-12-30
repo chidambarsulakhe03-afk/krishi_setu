@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { IUser, UserRole, translations, SupportedLanguage } from '@kisan-setu/shared';
+import { IUser, UserRole, translations, SupportedLanguage, supportedLanguageOptions } from '@kisan-setu/shared';
 import { api, setAccessToken } from '../services/api';
 
 interface AuthContextType {
@@ -20,17 +20,25 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<IUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const [language, setLanguageState] = useState<SupportedLanguage>(
-    (localStorage.getItem('kisan_lang') as SupportedLanguage) || 'en'
-  );
+  const [language, setLanguageState] = useState<SupportedLanguage>(() => {
+    const savedLanguage = localStorage.getItem('kisan_lang');
+    return supportedLanguageOptions.some((option) => option.value === savedLanguage)
+      ? savedLanguage as SupportedLanguage
+      : 'en';
+  });
   const [isLoading, setIsLoading] = useState(true);
 
   const t = translations[language] || translations.en;
 
   const setLanguage = (lang: SupportedLanguage) => {
+    if (!supportedLanguageOptions.some((option) => option.value === lang)) return;
     setLanguageState(lang);
     localStorage.setItem('kisan_lang', lang);
   };
+
+  useEffect(() => {
+    document.documentElement.lang = { en: 'en', kn: 'kn', hi: 'hi', mr: 'mr' }[language];
+  }, [language]);
 
   useEffect(() => {
     const initAuth = async () => {

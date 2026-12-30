@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { SupportedLanguage, supportedLanguageOptions } from '@kisan-setu/shared';
 import { Sprout, Lock, User, AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
-  const { login } = useAuth();
+  const { login, language, setLanguage, t } = useAuth();
   const navigate = useNavigate();
 
   const [loginId, setLoginId] = useState('');
@@ -35,7 +36,7 @@ export const LoginPage: React.FC = () => {
           navigate('/dashboard');
         }
       } else {
-        setError(res.error || 'Login failed. Please check your credentials.');
+        setError(res.error || t.auth.loginFailed);
       }
     } catch (err: any) {
       setError(err.message || 'Network error occurred connecting to KrushiSetu server.');
@@ -57,32 +58,45 @@ export const LoginPage: React.FC = () => {
           <span>KrushiSetu</span>
         </Link>
         <div className="login-story-content">
-          <span className="login-eyebrow">Farmer-first digital marketplace</span>
-          <h1>Better harvests begin with the right connection.</h1>
-          <p>Buy, sell, rent and get expert advice in one trusted place.</p>
+          <span className="login-eyebrow">{t.auth.storyEyebrow}</span>
+          <h1>{t.auth.storyTitle}</h1>
+          <p>{t.auth.storySubtitle}</p>
         </div>
         <div className="login-story-trust">
           <CheckCircle2 className="w-5 h-5" />
-          <span>Trusted by farmers across India</span>
+          <span>{t.auth.trusted}</span>
         </div>
       </aside>
 
       <section className="login-panel">
         <div className="login-form-wrap">
+          <label className="mb-5 flex items-center justify-end gap-2 text-sm text-gray-300">
+            <span>{t.common.language}</span>
+            <select
+              aria-label={t.common.language}
+              value={language}
+              onChange={(event) => setLanguage(event.target.value as SupportedLanguage)}
+              className="rounded-lg border border-white/20 bg-transparent px-2 py-1 text-inherit"
+            >
+              {supportedLanguageOptions.map((option) => (
+                <option key={option.value} value={option.value} className="bg-forest-900 text-white">{option.label}</option>
+              ))}
+            </select>
+          </label>
           <div className="login-heading">
-            <h2>Welcome back</h2>
-            <p>Sign in to continue to KrushiSetu</p>
+            <h2>{t.auth.welcomeBack}</h2>
+            <p>{t.auth.signInSubtitle}</p>
           </div>
 
           <div className="demo-login">
-            <p>Quick demo access</p>
+            <p>{t.auth.quickDemoAccess}</p>
             <div className="demo-login-grid">
             <button
               type="button"
               onClick={() => handleQuickLogin('ramesh_patel', 'Farmer@123')}
               className="demo-login-button"
             >
-              <span>Farmer</span>
+              <span>{t.auth.farmer}</span>
               <small>Ramesh Patel | ID: ramesh_patel</small>
             </button>
             <button
@@ -90,7 +104,7 @@ export const LoginPage: React.FC = () => {
               onClick={() => handleQuickLogin('vikram_agrawal', 'Buyer@123')}
               className="demo-login-button"
             >
-              <span>Buyer</span>
+              <span>{t.auth.buyer}</span>
               <small>Vikram Agrawal | ID: vikram_agrawal</small>
             </button>
             <button
@@ -98,7 +112,7 @@ export const LoginPage: React.FC = () => {
               onClick={() => handleQuickLogin('basavaraj_s', 'Seller@123')}
               className="demo-login-button"
             >
-              <span>Seller</span>
+              <span>{t.auth.seller}</span>
               <small>Basavaraj Shivappa | ID: basavaraj_s</small>
             </button>
             <button
@@ -106,7 +120,7 @@ export const LoginPage: React.FC = () => {
               onClick={() => handleQuickLogin('dr_rkpatil', 'Expert@123')}
               className="demo-login-button"
             >
-              <span>Agronomist</span>
+              <span>{t.auth.agronomist}</span>
               <small>Dr. R. K. Patil | ID: dr_rkpatil</small>
             </button>
             </div>
@@ -121,7 +135,7 @@ export const LoginPage: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="login-form">
             <label>
-              <span>Login ID / Email / Phone</span>
+              <span>{t.auth.loginId}</span>
               <div className="login-input">
                 <User className="w-4 h-4" />
                 <input
@@ -129,13 +143,13 @@ export const LoginPage: React.FC = () => {
                   required
                   value={loginId}
                   onChange={(e) => setLoginId(e.target.value)}
-                  placeholder="Enter login ID, email, or phone"
+                  placeholder={t.auth.loginPlaceholder}
                 />
               </div>
             </label>
 
             <label>
-              <span>Password</span>
+              <span>{t.auth.password}</span>
               <div className="login-input">
                 <Lock className="w-4 h-4" />
                 <input
@@ -143,23 +157,23 @@ export const LoginPage: React.FC = () => {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder={t.auth.passwordPlaceholder}
                 />
-                <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}>
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </label>
 
             <button type="submit" disabled={isLoading} className="login-submit">
-              {isLoading ? 'Signing In...' : 'Sign In'}
+              {isLoading ? t.auth.signingIn : t.auth.signIn}
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
           <p className="login-register">
-            Don't have an account yet?{' '}
-            <Link to="/register">Register free</Link>
+            {t.auth.noAccount}{' '}
+            <Link to="/register">{t.auth.registerFree}</Link>
           </p>
         </div>
       </section>
