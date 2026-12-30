@@ -7,10 +7,13 @@ export const app = createApp();
 let initialization: Promise<void> | null = null;
 
 const initializeServices = async (): Promise<void> => {
-  if (ENV.NODE_ENV === 'production' && !ENV.JWT_SECRET) {
+  const isVercelRuntime = process.env.VERCEL === '1';
+  const isProductionRuntime = ENV.NODE_ENV === 'production' || isVercelRuntime;
+
+  if (isProductionRuntime && !ENV.JWT_SECRET) {
     throw new Error('JWT_SECRET must be configured in production.');
   }
-  if (ENV.NODE_ENV === 'production' && (ENV.USE_LOCAL_DB || ENV.USE_IN_MEMORY_DB || !ENV.MONGODB_URI)) {
+  if (isProductionRuntime && (ENV.USE_LOCAL_DB || ENV.USE_IN_MEMORY_DB || !ENV.MONGODB_URI || ENV.NODE_ENV === 'test')) {
     throw new Error('A persistent MONGODB_URI must be configured in production. In-memory storage loses accounts when the service restarts.');
   }
 

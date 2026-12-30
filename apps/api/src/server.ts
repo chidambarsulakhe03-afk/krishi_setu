@@ -1,14 +1,16 @@
-import type { Request, Response } from 'express';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { app, ensureInitialized } from './bootstrap';
 
-const handler = async (req: Request, res: Response): Promise<void> => {
+const handler = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
   try {
     await ensureInitialized();
-    app(req, res);
+    app(req as any, res as any);
   } catch (error) {
     console.error('Fatal API initialization error:', error);
     if (!res.headersSent) {
-      res.status(500).json({ success: false, error: 'API initialization failed.' });
+      res.statusCode = 500;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.end(JSON.stringify({ success: false, error: 'API initialization failed.' }));
     }
   }
 };
